@@ -155,11 +155,7 @@ final class MeetingCapture: NSObject, SCStreamOutput, SCStreamDelegate {
     mix = try MeetingMix(both: source == .both)
   }
   func start() async throws {
-    let content = try await SCShareableContent.excludingDesktopWindows(
-      true, onScreenWindowsOnly: false)
-    guard let display = content.displays.first else {
-      throw Failure("Не удалось выбрать дисплей для звука Mac")
-    }
+    let display = try await MeetingAccess.display()
     let filter = SCContentFilter(display: display, excludingWindows: [])
     let config = SCStreamConfiguration()
     config.capturesAudio = true

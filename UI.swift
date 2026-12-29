@@ -116,10 +116,12 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.2.2").font(.title2.bold())
-                Link("Автор Voxlet · @lilkirkuz в Telegram", destination: URL(string: "https://t.me/lilkirkuz")!)
+                Text("Voxlet 1.2.3").font(.title2.bold())
+                Link(
+                  "Автор Voxlet · @lilkirkuz в Telegram",
+                  destination: URL(string: "https://t.me/lilkirkuz")!)
                 Text(
-                  "В настройках можно проверить доступ к микрофону и автовставке и открыть нужный раздел macOS."
+                  "Настройки показывают статус системного звука. Доступ для встреч можно проверить без записи."
                 ).block()
               }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 23).padding(
@@ -518,6 +520,16 @@ struct Tray: View {
     let args = CommandLine.arguments
     if args.count == 2 && args[1] == "--permissions" {
       print("AX=\(AXIsProcessTrusted()) mic=\(MicrophoneAccess.status.rawValue)")
+      let ready = CGPreflightScreenCaptureAccess()
+      print("ScreenPreflight=\(ready)")
+      if ready {
+        Task.detached {
+          let result = await MeetingAccess.probe()
+          print("MeetingAccess=\(result.label)")
+          exit(result == .allowed ? 0 : 1)
+        }
+        dispatchMain()
+      }
       exit(0)
     }
     if args.count == 3 && args[1] == "--check" {
