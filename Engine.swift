@@ -185,6 +185,17 @@ final class Model: ObservableObject {
   @Published var rules: [Rule] = read("rules.json") { didSet { save(rules, "rules.json") } }
   @Published var shortcut = Combo.saved
   @Published var preview = false
+  @Published var paused = false
+  var demoTimer: Timer?
+  func pauseMeeting() {
+    guard let r = rec, meeting, recording else { return }
+    if paused {
+      if r.record() { paused = false } else { info = "Не удалось продолжить запись" }
+    } else {
+      r.pause()
+      paused = true
+    }
+  }
   var hideWork: DispatchWorkItem?
   func choose(_ c: Combo) {
     if hot.bind(c) {
@@ -230,7 +241,8 @@ final class Model: ObservableObject {
     }
   }
   func toggle(external: Bool = false, asMeeting: Bool = false) {
-    guard !busy && !waiting && !preview else { return }
+    if preview { endDemo() }
+    guard !busy && !waiting else { return }
     if recording {
       stop()
       return
@@ -274,6 +286,7 @@ final class Model: ObservableObject {
       showHUD()
       timer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { [weak self] _ in
         guard let self = self else { return }
+        if self.paused { return }
         r.updateMeters()
         self.duration = r.currentTime
         self.levels =
@@ -290,6 +303,7 @@ final class Model: ObservableObject {
     timer = nil
     rec = nil
     recording = false
+    paused = false
     r.stop()
     if cancel {
       r.deleteRecording()
@@ -306,7 +320,8 @@ final class Model: ObservableObject {
     }
   }
   func process(_ url: URL, meeting: Bool, temporary: Bool = false, destination: pid_t? = nil) {
-    guard !busy && !recording && !preview else { return }
+    if preview { endDemo() }
+    guard !busy && !recording else { return }
     busy = true
     info = ""
     let start = Date()
@@ -326,8 +341,14 @@ final class Model: ObservableObject {
             source: temporary ? (meeting ? "Встреча" : "Диктовка") : url.lastPathComponent,
             meeting: meeting, words: words)
           if !prefs.bool(forKey: "private") {
-            if temporary && prefs.bool(forKey: "audio") {
-              try? FileManager.default.copyItem(at: url, to: e.audio)
+            let keepAudio =
+              meeting
+              ? (prefs.object(forKey: "meetingAudio") as? Bool ?? prefs.bool(forKey: "audio"))
+              : prefs.bool(forKey: "audio")
+            if temporary && keepAudio {
+              do { try FileManager.default.copyItem(at: url, to: e.audio) } catch {
+                self.info = "Сохранён только текст. " + error.localizedDescription
+              }
             }
             self.entries.insert(e, at: 0)
             self.save(self.entries, "history.json")

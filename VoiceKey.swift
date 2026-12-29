@@ -100,9 +100,18 @@ struct VoiceSwitch: View {
         isOn: Binding(get: { m.voiceEnabled }, set: { m.configureVoice($0) })
       )
       .toggleStyle(.switch).disabled(m.recording || m.busy)
-      Text(
-        "Только клавиша с микрофоном на встроенной клавиатуре. При выходе из Voxlet вернётся диктовка Apple."
-      ).font(.caption).foregroundStyle(.secondary)
+      HStack {
+        Text(
+          m.voiceEnabled
+            ? "F5 запускает Voxlet, пока приложение открыто."
+            : "Клавиша с микрофоном работает как обычно."
+        ).font(.caption).foregroundStyle(.secondary)
+        Spacer()
+        if m.voiceEnabled {
+          Button("Вернуть диктовку Apple") { m.configureVoice(false) }.controlSize(.small).disabled(
+            m.recording || m.busy)
+        }
+      }
     }.frame(maxWidth: .infinity, alignment: .leading)
   }
 }
