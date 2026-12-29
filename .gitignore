@@ -4,3 +4,8 @@ build/
 *.m4a
 *.json
 .env*
+/Windows/target/
+/Windows/Data/
+/Windows/model/
+/Windows/.vs/
+*.user

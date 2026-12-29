@@ -96,9 +96,13 @@ struct VoiceSwitch: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       Toggle(
-        "Назначить Voxlet на F5 вместо диктовки Apple",
         isOn: Binding(get: { m.voiceEnabled }, set: { m.configureVoice($0) })
-      )
+      ) {
+        HStack {
+          Text("Назначить Voxlet на F5 вместо диктовки Apple")
+          Spacer()
+        }
+      }
       .toggleStyle(.switch).disabled(m.recording || m.busy)
       HStack {
         Text(

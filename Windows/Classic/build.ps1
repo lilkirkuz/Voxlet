@@ -1,0 +1,29 @@
+﻿$ErrorActionPreference = 'Stop'
+Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
+try {
+    $shared = Join-Path (Split-Path -Parent (Get-Location).Path) 'Assets'
+    $local = Join-Path (Get-Location).Path 'model\Assets'
+    $files = @('ru.tzf', 'vad.onnx', 'LICENSE', 'Silero-LICENSE.txt')
+    $assets = $null
+    foreach ($candidate in @($shared, $local)) {
+        $missing = @($files | Where-Object { -not (Test-Path -LiteralPath (Join-Path $candidate $_) -PathType Leaf) })
+        if ($missing.Count -eq 0) { $assets = $candidate; break }
+    }
+    if (-not $assets) { throw 'Missing ru.tzf, vad.onnx, LICENSE or Silero-LICENSE.txt in ../Assets and model/Assets' }
+    Write-Host "Using assets from $assets"
+    $out = Join-Path $PSScriptRoot 'build\Voxlet'
+    New-Item -ItemType Directory -Force -Path "$out\bin","$out\Assets" | Out-Null
+    foreach ($file in $files) {
+        Copy-Item -LiteralPath (Join-Path $assets $file) -Destination "$out\Assets\$file" -Force
+    }
+    Copy-Item -LiteralPath tiny\LICENSE -Destination "$out\TinyASR-LICENSE.txt" -Force
+    Copy-Item -LiteralPath Classic\README.txt -Destination $out -Force
+    Copy-Item -LiteralPath app.config -Destination "$out\Voxlet.exe.config" -Force
+    cargo +stable-x86_64-pc-windows-gnu build --target-dir build/cargo --release --locked --offline
+    if ($LASTEXITCODE) { throw 'Cargo failed' }
+    Copy-Item -LiteralPath build\cargo\release\voxlet-asr.exe -Destination "$out\bin" -Force
+    $fx = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
+    & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /win32manifest:Classic\dpi.manifest /win32icon:Voxlet.ico /optimize+ "/out:$out\Voxlet.exe" "/lib:$fx\WPF" /r:PresentationCore.dll,PresentationFramework.dll,WindowsBase.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll Classic\App.cs Classic\UI.cs Audio.cs Classic\Core.cs Classic\Icons.cs
+    if ($LASTEXITCODE) { throw 'C# failed' }
+    Write-Host "Built $out\Voxlet.exe"
+} finally { Pop-Location }

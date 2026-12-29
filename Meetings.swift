@@ -48,19 +48,34 @@ struct MeetingRoom: View {
   var body: some View {
     VStack(spacing: 14) {
       if !m.info.isEmpty { Text(m.info).foregroundStyle(.secondary) }
-      SourcePicker(m: m)
+      if live { SourcePicker(m: m) }
       HStack(spacing: 12) {
         Image(systemName: live ? "waveform" : source == 1 ? "mic.fill" : "speaker.wave.2.fill")
           .font(.title3).foregroundStyle(
             live ? Color.red : .cyan
           ).frame(width: 36, height: 36).background(.primary.opacity(0.055), in: Circle())
         VStack(alignment: .leading, spacing: 4) {
-          Text(
-            live
-              ? (m.paused ? "На паузе" : "Идёт запись")
-              : (source == 1 ? micName : source == 2 ? "Звук Mac" : "Микрофон + Mac")
-          ).fontWeight(.semibold)
-            .lineLimit(1)
+          if live {
+            Text(m.paused ? "На паузе" : "Идёт запись").fontWeight(.semibold)
+          } else {
+            Menu {
+              Picker("Источник звука", selection: $source) {
+                ForEach(MeetingSource.allCases, id: \.rawValue) { option in
+                  Text(option.label).tag(option.rawValue)
+                }
+              }.pickerStyle(.inline)
+            } label: {
+              HStack(spacing: 5) {
+                Text(source == 1 ? micName : source == 2 ? "Звук Mac" : "Микрофон + Mac")
+                  .fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
+                Image(systemName: "chevron.down").font(.caption2.bold()).foregroundStyle(.secondary)
+              }
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden)
+              .disabled(m.waiting || m.busy || m.recording)
+              .accessibilityLabel("Источник звука")
+              .accessibilityValue((MeetingSource(rawValue: source) ?? .both).label)
+              .help("Выбрать источник звука для встречи")
+          }
           Text(
             live
               ? clock(m.duration)
@@ -69,7 +84,7 @@ struct MeetingRoom: View {
                 : audio ? "Аудио и текст" : "Только текст"
           ).hint().monospacedDigit()
         }
-        Spacer()
+        Spacer(minLength: 4)
         if live {
           Button(m.paused ? "Продолжить" : "Пауза") { m.pauseMeeting() }
           Button("Завершить") { m.stop() }.buttonStyle(.borderedProminent).tint(.red)
@@ -85,7 +100,8 @@ struct MeetingRoom: View {
             m.file(true)
           } label: {
             Label("Импорт", systemImage: "square.and.arrow.down")
-          }.disabled(m.waiting || m.busy || m.recording)
+          }.keyboardShortcut("o").help("Импортировать файл · ⌘O")
+            .disabled(m.waiting || m.busy || m.recording)
           Button {
             m.toggle(asMeeting: true)
           } label: {
@@ -305,9 +321,11 @@ struct SourcePicker: View {
   @AppStorage("meetingSource") var selected = 0
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
-      Picker("Запись встреч", selection: $selected) {
-        ForEach(MeetingSource.allCases, id: \.rawValue) { s in Text(s.label).tag(s.rawValue) }
-      }.pickerStyle(.segmented).disabled(m.recording || m.waiting || m.busy)
+      if !(m.recording && m.meeting) {
+        Picker("Запись встреч", selection: $selected) {
+          ForEach(MeetingSource.allCases, id: \.rawValue) { s in Text(s.label).tag(s.rawValue) }
+        }.pickerStyle(.segmented).disabled(m.recording || m.waiting || m.busy)
+      }
       if m.recording && m.meeting {
         HStack(spacing: 18) {
           if selected != 2 { meter("Микрофон", m.meters[0]) }

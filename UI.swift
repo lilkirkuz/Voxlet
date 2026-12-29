@@ -27,7 +27,7 @@ struct RecordButton: View {
       Label(
         m.recording ? clock(m.duration) : m.busy ? "Распознаю…" : "Записать",
         systemImage: m.recording ? "stop.fill" : "mic.fill")
-    }.disabled(m.busy).controlSize(.small)
+    }.disabled(m.busy || m.waiting).controlSize(.small)
   }
 }
 struct Main: View {
@@ -68,6 +68,9 @@ struct Main: View {
         Color.primary.opacity(m.page == i ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 11)
       ).contentShape(Rectangle())
     }.buttonStyle(.plain)
+      .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .command)
+      .accessibilityAddTraits(m.page == i ? .isSelected : [])
+      .help(titles[i] + " · ⌘" + String(i + 1))
   }
   var sidebar: some View {
     VStack(spacing: 0) {
@@ -97,7 +100,7 @@ struct Main: View {
               m.file(false)
             } label: {
               Image(systemName: "square.and.arrow.down")
-            }.buttonStyle(.plain).help("Расшифровать файл").disabled(
+            }.buttonStyle(.plain).keyboardShortcut("o").help("Расшифровать файл · ⌘O").disabled(
               m.waiting || m.busy || m.recording)
             RecordButton(m: m)
           }
@@ -116,12 +119,12 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.2.3").font(.title2.bold())
+                Text("Voxlet 1.2.4").font(.title2.bold())
                 Link(
                   "Автор Voxlet · @lilkirkuz в Telegram",
                   destination: URL(string: "https://t.me/lilkirkuz")!)
                 Text(
-                  "Настройки показывают статус системного звука. Доступ для встреч можно проверить без записи."
+                  "Во «Встречах» нажми на название источника, чтобы выбрать микрофон, звук Mac или оба сразу. Уровни звука видны во время записи."
                 ).block()
               }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 23).padding(
@@ -329,7 +332,7 @@ struct Main: View {
         HStack {
           Text("Микрофон")
           Spacer()
-          Text(micName).foregroundStyle(.secondary)
+          Text(micName).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary).help(micName)
         }
         Divider()
         shortcutPicker
@@ -392,7 +395,7 @@ struct Main: View {
         VoiceSwitch(m: m)
         Toggle(isOn: $hold) {
           HStack {
-            Text("Записывать при удержании")
+            Text("Записывать только при удержании")
             Spacer()
           }
         }
@@ -436,7 +439,7 @@ struct Main: View {
       }.toggleStyle(.switch).block()
     }
   }
-  var helpPage: some View {
+  @ViewBuilder var helpPage: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text("Как диктовать").bold()
       Text(
@@ -449,6 +452,11 @@ struct Main: View {
       )
       Text("Нажми на текст в истории, чтобы открыть его целиком или экспортировать с таймкодами.")
       Text("Слова и записи обрабатываются на этом Mac. Историю можно отключить в настройках.")
+    }.block()
+    VStack(alignment: .leading, spacing: 10) {
+      Text("Навигация с клавиатуры").bold()
+      Text("⌘1–⌘7 переключают разделы в порядке бокового меню. Для настроек нажми ⌘ и запятую.")
+      Text("На главной, в диктовке и во встречах нажми ⌘O, чтобы выбрать аудио или видео.")
     }.block()
   }
 }

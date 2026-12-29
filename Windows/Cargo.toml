@@ -1,0 +1,11 @@
+[package]
+name="voxlet-asr"
+version="0.1.0"
+edition="2024"
+[dependencies]
+tinyasr={path="tiny"}
+[[bin]]
+name="voxlet-asr"
+path="main.rs"
+[profile.release]
+panic="abort"
