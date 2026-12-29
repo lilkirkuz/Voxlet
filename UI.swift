@@ -116,7 +116,7 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.2.1").font(.title2.bold())
+                Text("Voxlet 1.2.2").font(.title2.bold())
                 Link("Автор Voxlet · @lilkirkuz в Telegram", destination: URL(string: "https://t.me/lilkirkuz")!)
                 Text(
                   "В настройках можно проверить доступ к микрофону и автовставке и открыть нужный раздел macOS."
@@ -516,6 +516,10 @@ struct Tray: View {
   @NSApplicationDelegateAdaptor(Lifecycle.self) var life
   init() {
     let args = CommandLine.arguments
+    if args.count == 2 && args[1] == "--permissions" {
+      print("AX=\(AXIsProcessTrusted()) mic=\(MicrophoneAccess.status.rawValue)")
+      exit(0)
+    }
     if args.count == 3 && args[1] == "--check" {
       do {
         let (words, d) = try decode(URL(fileURLWithPath: args[2]))

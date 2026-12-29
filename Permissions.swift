@@ -36,6 +36,12 @@ struct AccessSettings: View {
   @State private var microphone = MicrophoneAccess.status
   @State private var accessibility = AXIsProcessTrusted()
   @State private var asking = false
+  @State private var requestedAX = false
+  func requestAccessibility() {
+    requestedAX = true
+    let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+    accessibility = AXIsProcessTrustedWithOptions(options as CFDictionary)
+  }
   func refresh() {
     microphone = MicrophoneAccess.status
     accessibility = AXIsProcessTrusted()
@@ -73,6 +79,10 @@ struct AccessSettings: View {
           }
         }.disabled(asking).help("Запросить разрешение без записи звука")
       }
+      if pane == .accessibility && !accessibility {
+        Button("Запросить") { requestAccessibility() }
+          .help("Запросить доступ у macOS для этой копии Voxlet")
+      }
       Button {
         pane.open()
       } label: {
@@ -98,10 +108,29 @@ struct AccessSettings: View {
       row(
         "accessibility", "Универсальный доступ", "Автовставка в другие приложения",
         accessibility ? "Разрешено" : "Нет доступа", accessibility, .accessibility)
+      if !accessibility {
+        DisclosureGroup("Переключатель уже включён?", isExpanded: $requestedAX) {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(
+              "Если после обновления macOS не даёт доступ, убери только Voxlet из списка кнопкой «−». Добавь эту копию через «+» и включи её."
+            )
+            Button("Показать эту копию в Finder") {
+              NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+            }
+            Text(Bundle.main.bundleURL.path).textSelection(.enabled).foregroundStyle(.secondary)
+          }.font(.callout).padding(.top, 5).frame(maxWidth: .infinity, alignment: .leading)
+        }
+      }
       Divider()
       row(
         "speaker.wave.2.fill", "Системный звук", "Звук приложений на встречах", nil, false, .audio)
     }.block().onAppear { refresh() }
+      .task {
+        while !Task.isCancelled {
+          do { try await Task.sleep(for: .seconds(1)) } catch { return }
+          refresh()
+        }
+      }
       .onReceive(
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
       ) { _ in refresh() }
