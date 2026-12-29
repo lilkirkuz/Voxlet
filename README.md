@@ -8,17 +8,17 @@
     <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple-Silicon-212733?style=for-the-badge">
     <a href="https://t.me/lilkirkuz"><img alt="Telegram @lilkirkuz" src="https://img.shields.io/badge/Telegram-%40lilkirkuz-168acd?style=for-the-badge"></a>
   </p>
-  <p><a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2/Voxlet-1.2-arm64.dmg"><strong>Скачать Voxlet 1.2 для Mac ↓</strong></a>　·　<a href="docs/guide.md">Инструкция</a>　·　<a href="https://github.com/lilkirkuz/Voxlet/releases">Все версии</a></p>
+  <p><a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg"><strong>Скачать Voxlet 1.2.3 для Mac ↓</strong></a>　·　<a href="docs/guide.md">Инструкция</a>　·　<a href="https://github.com/lilkirkuz/Voxlet/releases">Все версии</a></p>
 </div>
 
 ## Попробовать за минуту
 
-1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2/Voxlet-1.2-arm64.dmg) и перетащи Voxlet в «Программы».
+1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg) и перетащи Voxlet в «Программы».
 2. Запусти Voxlet и нажми <kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>Пробел</kbd>. При первом запуске диктовки разреши доступ к микрофону.
 3. Произнеси фразу и повтори сочетание. Для вставки в другие приложения разреши Voxlet доступ в разделе «Универсальный доступ». Если поле не принимает текст, нажми <kbd>⌘ V</kbd>.
 
 > [!IMPORTANT]
-> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2/Voxlet-1.2-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
+> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
 
 ## Диктовка
 
