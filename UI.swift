@@ -97,7 +97,8 @@ struct Main: View {
               m.file(false)
             } label: {
               Image(systemName: "square.and.arrow.down")
-            }.buttonStyle(.plain).help("Расшифровать файл").disabled(m.busy || m.recording)
+            }.buttonStyle(.plain).help("Расшифровать файл").disabled(
+              m.waiting || m.busy || m.recording)
             RecordButton(m: m)
           }
         }.frame(height: 53).padding(.horizontal, 24)
@@ -115,9 +116,9 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.1").font(.title2.bold())
+                Text("Voxlet 1.2").font(.title2.bold())
                 Text(
-                  "Три размера индикатора, быстрый возврат F5 и новый раздел встреч с поиском, паузой и переходом по таймкодам."
+                  "Теперь во встречах можно записывать микрофон и звук Mac вместе или отдельно."
                 ).block()
               }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 23).padding(
@@ -374,6 +375,7 @@ struct Main: View {
   var settings: some View {
     Group {
       PillSettings(m: m)
+      SourcePicker(m: m).block()
       Text("Управление").bold()
       VStack(alignment: .leading, spacing: 15) {
         Picker("Оформление", selection: $appearance) {

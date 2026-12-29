@@ -30,6 +30,7 @@ struct MeetingRoom: View {
   @ObservedObject var m: Model
   @Binding var removal: Entry?
   @Binding var detail: Entry?
+  @AppStorage("meetingSource") var source = 0
   @State var selected: UUID?
   @State var query = ""
   @State var hovering = false
@@ -47,19 +48,25 @@ struct MeetingRoom: View {
   var body: some View {
     VStack(spacing: 14) {
       if !m.info.isEmpty { Text(m.info).foregroundStyle(.secondary) }
+      SourcePicker(m: m)
       HStack(spacing: 12) {
-        Image(systemName: live ? "waveform" : "mic.fill").font(.title3).foregroundStyle(
-          live ? Color.red : .cyan
-        ).frame(width: 36, height: 36).background(.primary.opacity(0.055), in: Circle())
+        Image(systemName: live ? "waveform" : source == 1 ? "mic.fill" : "speaker.wave.2.fill")
+          .font(.title3).foregroundStyle(
+            live ? Color.red : .cyan
+          ).frame(width: 36, height: 36).background(.primary.opacity(0.055), in: Circle())
         VStack(alignment: .leading, spacing: 4) {
-          Text(live ? (m.paused ? "На паузе" : "Идёт запись") : micName).fontWeight(.semibold)
+          Text(
+            live
+              ? (m.paused ? "На паузе" : "Идёт запись")
+              : (source == 1 ? micName : source == 2 ? "Звук Mac" : "Микрофон + Mac")
+          ).fontWeight(.semibold)
             .lineLimit(1)
           Text(
             live
               ? clock(m.duration)
               : privacy
                 ? "История выключена"
-                : audio ? "Микрофон · Аудио и текст" : "Микрофон · Только текст"
+                : audio ? "Аудио и текст" : "Только текст"
           ).hint().monospacedDigit()
         }
         Spacer()
@@ -78,14 +85,14 @@ struct MeetingRoom: View {
             m.file(true)
           } label: {
             Label("Импорт", systemImage: "square.and.arrow.down")
-          }.disabled(m.busy || m.recording)
+          }.disabled(m.waiting || m.busy || m.recording)
           Button {
             m.toggle(asMeeting: true)
           } label: {
             Label(
-              m.busy ? "Распознаю…" : "Новая встреча",
+              m.waiting ? "Подключение…" : m.busy ? "Распознаю…" : "Новая встреча",
               systemImage: m.busy ? "hourglass" : "record.circle")
-          }.buttonStyle(.borderedProminent).disabled(m.busy || m.recording)
+          }.buttonStyle(.borderedProminent).disabled(m.waiting || m.busy || m.recording)
         }
       }.controlSize(.large).block()
       if items.isEmpty {
@@ -98,7 +105,7 @@ struct MeetingRoom: View {
           Text(
             live
               ? "После остановки здесь появится расшифровка."
-              : "Или начни встречу с микрофона. Речь распознаётся на этом Mac."
+              : "Или нажми «Новая встреча». Речь распознаётся на этом Mac."
           ).foregroundStyle(.secondary).multilineTextAlignment(.center)
           if !privacy && !live {
             Toggle("Сохранять аудио для перемотки по тексту", isOn: $audio).toggleStyle(.switch)
@@ -152,7 +159,8 @@ struct MeetingRoom: View {
         }
       }
       .dropDestination(for: URL.self) { urls, _ in
-        guard !m.busy, !m.recording, urls.count == 1, let url = urls.first, url.isFileURL,
+        guard !m.waiting, !m.busy, !m.recording, urls.count == 1, let url = urls.first,
+          url.isFileURL,
           let type = UTType(filenameExtension: url.pathExtension),
           type.conforms(to: .audio) || type.conforms(to: .movie)
         else { return false }
@@ -289,5 +297,37 @@ struct MeetingPage: View {
           }
         }.disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
+  }
+}
+
+struct SourcePicker: View {
+  @ObservedObject var m: Model
+  @AppStorage("meetingSource") var selected = 0
+  var body: some View {
+    VStack(alignment: .leading, spacing: 9) {
+      Picker("Запись встреч", selection: $selected) {
+        ForEach(MeetingSource.allCases, id: \.rawValue) { s in Text(s.label).tag(s.rawValue) }
+      }.pickerStyle(.segmented).disabled(m.recording || m.waiting || m.busy)
+      if m.recording && m.meeting {
+        HStack(spacing: 18) {
+          if selected != 2 { meter("Микрофон", m.meters[0]) }
+          if selected != 1 { meter("Звук Mac", m.meters[1]) }
+        }
+      } else {
+        Text(
+          selected == 0
+            ? "Микрофон и звук приложений смешиваются в одну дорожку. Чтобы избежать эха, используй наушники."
+            : selected == 1
+              ? "Записывается только выбранный в macOS микрофон."
+              : "Только звук приложений, включая уведомления. Микрофон выключен."
+        ).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+  func meter(_ name: String, _ level: Double) -> some View {
+    HStack {
+      Text(name).font(.caption)
+      ProgressView(value: m.paused ? 0 : level).progressViewStyle(.linear).tint(.teal)
+    }
   }
 }

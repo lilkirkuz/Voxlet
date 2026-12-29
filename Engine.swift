@@ -187,7 +187,16 @@ final class Model: ObservableObject {
   @Published var preview = false
   @Published var paused = false
   var demoTimer: Timer?
+  @Published var meters: [Double] = [0, 0]
+  @Published var waiting = false
+  var capture: MeetingCapture?
+  var interruption = ""
   func pauseMeeting() {
+    if let capture {
+      paused.toggle()
+      capture.pause(paused)
+      return
+    }
     guard let r = rec, meeting, recording else { return }
     if paused {
       if r.record() { paused = false } else { info = "Не удалось продолжить запись" }
@@ -210,7 +219,7 @@ final class Model: ObservableObject {
   @Published var playing: UUID?
   var player: AVAudioPlayer?
   var rec: AVAudioRecorder?, timer: Timer?, hud: NSPanel?, target: pid_t?, meeting = false,
-    waiting = false, held = false
+    held = false
   let hot = Hotkey()
   let voice = VoiceKey()
   @Published var voiceEnabled = false
@@ -251,6 +260,11 @@ final class Model: ObservableObject {
     target = external && front != getpid() ? front : nil
     meeting = asMeeting
     waiting = true
+    let selected = MeetingSource.selected
+    if asMeeting && selected != .mic {
+      Task { @MainActor in await self.startMeeting(selected) }
+      return
+    }
     AVCaptureDevice.requestAccess(for: .audio) { ok in
       DispatchQueue.main.async {
         self.waiting = false
@@ -288,6 +302,9 @@ final class Model: ObservableObject {
         guard let self = self else { return }
         if self.paused { return }
         r.updateMeters()
+        if self.meeting {
+          self.meters = [min(1, max(0, 1 + Double(r.peakPower(forChannel: 0)) / 60)), 0]
+        }
         self.duration = r.currentTime
         self.levels =
           Array(self.levels.dropFirst()) + [
@@ -298,6 +315,11 @@ final class Model: ObservableObject {
     } catch { notice(error.localizedDescription) }
   }
   func stop(_ cancel: Bool = false) {
+    if let capture {
+      finishMeeting(capture, cancel: cancel)
+      return
+    }
+    meters = [0, 0]
     guard let r = rec else { return }
     timer?.invalidate()
     timer = nil
@@ -321,7 +343,7 @@ final class Model: ObservableObject {
   }
   func process(_ url: URL, meeting: Bool, temporary: Bool = false, destination: pid_t? = nil) {
     if preview { endDemo() }
-    guard !busy && !recording else { return }
+    guard !busy && !recording && !waiting else { return }
     busy = true
     info = ""
     let start = Date()
@@ -366,7 +388,27 @@ final class Model: ObservableObject {
             self.draft = text
             self.page = 0
           }
-        } catch { self.notice(error.localizedDescription) }
+        } catch {
+          let reason = error.localizedDescription
+          if meeting && temporary && !prefs.bool(forKey: "private")
+            && (prefs.object(forKey: "meetingAudio") as? Bool ?? prefs.bool(forKey: "audio"))
+          {
+            do {
+              let audio = try AVAudioFile(forReading: url)
+              let seconds = Double(audio.length) / audio.processingFormat.sampleRate
+              let item = Entry(
+                text: "Расшифровка недоступна. " + reason, seconds: seconds,
+                elapsed: Date().timeIntervalSince(start), source: "Встреча", meeting: true,
+                words: [])
+              try FileManager.default.copyItem(at: url, to: item.audio)
+              self.entries.insert(item, at: 0)
+              self.save(self.entries, "history.json")
+              self.notice("Аудио сохранено. " + reason)
+            } catch { self.notice("Не удалось сохранить аудио. " + error.localizedDescription) }
+          } else {
+            self.notice(reason)
+          }
+        }
       }
     }
   }
