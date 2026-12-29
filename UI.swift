@@ -1,0 +1,466 @@
+import AVFoundation
+import SwiftUI
+import UniformTypeIdentifiers
+
+func clock(_ seconds: Double) -> String {
+  String(format: "%02d:%02d", Int(seconds) / 60, Int(seconds) % 60)
+}
+let titles = ["Главная", "Диктовка", "Встречи", "Словарь", "Помощь", "Настройки", "Что нового"]
+let symbols = [
+  "house.fill", "ellipsis.bubble.fill", "doc.text.fill", "book.closed.fill", "questionmark",
+  "gearshape", "gift.fill",
+]
+let micName = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Системный"
+extension View {
+  func block() -> some View {
+    padding(16).frame(maxWidth: .infinity, alignment: .leading).background(
+      .primary.opacity(0.058), in: RoundedRectangle(cornerRadius: 15))
+  }
+  func hint() -> some View { font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary) }
+}
+struct RecordButton: View {
+  @ObservedObject var m: Model
+  var body: some View {
+    Button {
+      m.toggle(asMeeting: m.page == 2)
+    } label: {
+      Label(
+        m.recording ? clock(m.duration) : m.busy ? "Распознаю…" : "Записать",
+        systemImage: m.recording ? "stop.fill" : "mic.fill")
+    }.disabled(m.busy).controlSize(.small)
+  }
+}
+struct Main: View {
+  @ObservedObject var m: Model
+  @State var query = ""
+  @State var from = ""
+  @State var to = ""
+  @State var detail: Entry?
+  @State var removal: Entry?
+  @AppStorage("style") var style = 0
+  @AppStorage("background") var backgroundStart = false
+  @AppStorage("hold") var hold = false
+  @AppStorage("copyOnly") var copyOnly = false
+  @AppStorage("audio") var audio = false
+  @AppStorage("private") var privacy = false
+  @AppStorage("appearance") var appearance = 0
+  @Environment(\.colorScheme) var theme
+  func nav(_ i: Int) -> some View {
+    Button {
+      m.page = i
+      query = ""
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: symbols[i]).font(.system(size: i < 4 ? 11 : 12, weight: .medium))
+          .foregroundStyle(i < 4 ? Color.white : Color.secondary).frame(width: 19, height: 19)
+          .background(
+            i == 0 ? Color.orange : i < 4 ? Color.blue : Color.primary.opacity(0.06),
+            in: RoundedRectangle(cornerRadius: i < 4 ? 5 : 10))
+        Text(titles[i]).fontWeight(.medium)
+        Spacer()
+      }.padding(.horizontal, 8).frame(height: 35).background(
+        Color.primary.opacity(m.page == i ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 11)
+      ).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+  var sidebar: some View {
+    VStack(spacing: 0) {
+      nav(0).padding(.bottom, 10)
+      nav(1)
+      nav(2)
+      nav(3)
+      Spacer()
+      nav(4)
+      nav(5)
+      nav(6)
+      Label("voxlet", systemImage: "waveform").fontWeight(.bold).foregroundStyle(.secondary)
+        .padding(.top, 29).padding(.bottom, 14)
+    }.padding(.horizontal, 12).padding(.top, 53).frame(width: 185).background(
+      theme == .dark ? Color(white: 0.244) : Color(white: 0.94))
+  }
+  var body: some View {
+    HStack(spacing: 0) {
+      sidebar
+      Divider()
+      VStack(spacing: 0) {
+        HStack {
+          Text(titles[m.page]).bold()
+          Spacer()
+          if m.page <= 2 {
+            Button {
+              m.file(m.page == 2)
+            } label: {
+              Image(systemName: "square.and.arrow.down")
+            }.buttonStyle(.plain).help("Расшифровать файл").disabled(m.busy || m.recording)
+            RecordButton(m: m)
+          }
+        }.frame(height: 53).padding(.horizontal, 24)
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            if !m.info.isEmpty { Text(m.info).foregroundStyle(.secondary) }
+            switch m.page {
+            case 0: home
+            case 1: dictation
+            case 2: meetings
+            case 3: vocabulary
+            case 4: helpPage
+            case 5: settings
+            default:
+              Text("Voxlet 1.0").font(.title2.bold())
+              Text(
+                "Локальная диктовка на русском языке с TinyASR. Добавлены запись по клавишам, история, расшифровка файлов и словарь замен."
+              ).block()
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 23).padding(
+            .trailing, 32
+          ).padding(.top, 11).padding(.bottom, 24)
+        }.id(m.page)
+      }.background(theme == .dark ? Color(white: 0.18) : Color.white)
+    }.ignoresSafeArea().frame(minWidth: 855, minHeight: 580).preferredColorScheme(
+      appearance == 0 ? nil : appearance == 1 ? .light : .dark
+    )
+    .sheet(item: $detail) { e in Detail(e: e, m: m) }
+    .alert(
+      "Удалить запись и её расшифровку?",
+      isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } })
+    ) {
+      Button("Отмена", role: .cancel) {}
+      Button("Удалить", role: .destructive) {
+        if let e = removal {
+          try? FileManager.default.removeItem(at: e.audio)
+          m.entries.removeAll { $0.id == e.id }
+          m.save(m.entries, "history.json")
+        }
+      }
+    }
+  }
+  var home: some View {
+    let items = m.entries.filter { !$0.meeting }
+    let n = items.reduce(0) { $0 + $1.text.split(whereSeparator: { $0.isWhitespace }).count }
+    let seconds = items.reduce(0) { $0 + $1.seconds }
+    return Group {
+      VStack(spacing: 5) {
+        HStack(spacing: 0) {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("Сочетание клавиш").hint()
+            HStack(spacing: 5) {
+              Text(hold ? "Зажми" : "Нажми")
+              Text(m.shortcut.title).font(.system(size: 12, weight: .semibold)).padding(
+                .horizontal, 7
+              ).padding(.vertical, 4).background(
+                .primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+          VStack(alignment: .leading, spacing: 10) {
+            Text("Микрофон").hint()
+            HStack(spacing: 6) {
+              Image(systemName: "headphones")
+              Text(micName).lineLimit(1).minimumScaleFactor(0.78)
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+          VStack(alignment: .leading, spacing: 10) {
+            Text("Статистика").hint()
+            HStack(spacing: 5) {
+              Text("\(n)")
+              Text("слов").foregroundStyle(.secondary)
+              Text("\(Int(Double(n)*60/max(1,seconds)))").padding(.leading, 6)
+              Text("слов/мин").foregroundStyle(.secondary)
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.fontWeight(.medium).padding(.horizontal, 16).frame(height: 68).background(
+          .primary.opacity(0.058),
+          in: UnevenRoundedRectangle(
+            topLeadingRadius: 16, bottomLeadingRadius: 5, bottomTrailingRadius: 5,
+            topTrailingRadius: 16))
+        HStack {
+          VStack(alignment: .leading, spacing: 0) {
+            Text("TinyASR").fontWeight(.semibold)
+            Text("Русский · На устройстве").hint()
+          }
+          Spacer()
+          Button(styles[style]) { m.page = 1 }.controlSize(.small)
+        }.padding(.horizontal, 16).frame(height: 42).background(
+          .primary.opacity(0.058),
+          in: UnevenRoundedRectangle(
+            topLeadingRadius: 5, bottomLeadingRadius: 16, bottomTrailingRadius: 16,
+            topTrailingRadius: 5))
+      }
+      TextField("Нажми здесь и попробуй диктовку.", text: $m.draft, axis: .vertical).textFieldStyle(
+        .plain
+      ).lineLimit(2...8).padding(11).background(
+        .primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12)
+      ).overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.blue.opacity(0.6)))
+      history(items, "Диктовки")
+    }
+  }
+  func history(_ items: [Entry], _ title: String) -> some View {
+    VStack(spacing: 9) {
+      HStack {
+        Text(title).bold()
+        Spacer()
+        if !items.isEmpty {
+          TextField("Поиск", text: $query).frame(width: 155).textFieldStyle(.roundedBorder)
+        }
+      }.padding(.top, 8)
+      LazyVStack(spacing: 8) {
+        ForEach(
+          items.filter {
+            query.isEmpty || $0.text.localizedCaseInsensitiveContains(query)
+              || $0.source.localizedCaseInsensitiveContains(query)
+          }
+        ) { e in
+          VStack(alignment: .leading, spacing: 9) {
+            HStack {
+              Text(e.source).lineLimit(1)
+              Text(e.date.formatted(date: .abbreviated, time: .shortened))
+              Text(clock(e.seconds))
+              Spacer()
+              if FileManager.default.fileExists(atPath: e.audio.path) {
+                Button {
+                  m.play(e)
+                } label: {
+                  Image(systemName: m.playing == e.id ? "stop.fill" : "play.fill")
+                }
+              }
+              Button {
+                copyText(e.text)
+              } label: {
+                Image(systemName: "doc.on.doc")
+              }.help("Скопировать")
+              Button {
+                removal = e
+              } label: {
+                Image(systemName: "trash")
+              }.help("Удалить")
+            }.font(.caption).foregroundStyle(.secondary).buttonStyle(.plain)
+            Button {
+              detail = e
+            } label: {
+              Text(e.text).lineLimit(4).multilineTextAlignment(.leading).frame(
+                maxWidth: .infinity, alignment: .leading
+              ).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+          }.block()
+        }
+      }
+    }
+  }
+  var dictation: some View {
+    Group {
+      Text("Режим диктовки").bold()
+      VStack(alignment: .leading, spacing: 12) {
+        Picker("Формат текста", selection: $style) {
+          ForEach(styles.indices, id: \.self) { Text(styles[$0]).tag($0) }
+        }.pickerStyle(.segmented)
+        Text(
+          [
+            "Пунктуация и регистр от TinyASR.", "Строчные буквы без точки в конце.",
+            "Разделение предложений на пункты.",
+          ][style]
+        ).foregroundStyle(.secondary)
+      }.block()
+      Text("Распознавание").bold()
+      VStack(spacing: 16) {
+        LabeledContent("Голосовая модель", value: "TinyASR · INT4")
+        Divider()
+        LabeledContent("Язык", value: "Русский")
+        Divider()
+        LabeledContent("Микрофон", value: micName)
+        Divider()
+        shortcutPicker
+        Toggle("Записывать только при удержании", isOn: $hold).toggleStyle(.switch).frame(
+          maxWidth: .infinity, alignment: .leading)
+      }.block()
+      if !m.draft.isEmpty { Text(m.draft).textSelection(.enabled).block() }
+    }
+  }
+  var shortcutPicker: some View { Recorder(m: m) }
+  var meetings: some View {
+    Group {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Запись встречи").bold()
+        Text("Записывается только микрофон. Для готовой записи выбери аудио или видео.")
+          .foregroundStyle(.secondary)
+        HStack {
+          RecordButton(m: m)
+          Button("Открыть файл…") { m.file(true) }.disabled(m.busy || m.recording)
+        }
+      }.block()
+      history(m.entries.filter { $0.meeting }, "Встречи")
+    }
+  }
+  var vocabulary: some View {
+    Group {
+      Text("Замены текста").bold()
+      HStack {
+        TextField("Как слышит модель", text: $from)
+        Image(systemName: "arrow.right")
+        TextField("Как писать", text: $to)
+        Button("Добавить") {
+          m.rules.append(Rule(from: from.trimmingCharacters(in: .whitespaces), to: to))
+          from = ""
+          to = ""
+        }.disabled(from.trimmingCharacters(in: .whitespaces).isEmpty || to.isEmpty)
+      }.block()
+      ForEach(m.rules) { r in
+        HStack {
+          Text(r.from)
+          Image(systemName: "arrow.right").foregroundStyle(.secondary)
+          Text(r.to)
+          Spacer()
+          Button {
+            m.rules.removeAll { $0.id == r.id }
+          } label: {
+            Image(systemName: "minus.circle")
+          }.buttonStyle(.plain)
+        }.block()
+      }
+    }
+  }
+  var settings: some View {
+    Group {
+      VStack(alignment: .leading, spacing: 15) {
+        Picker("Оформление", selection: $appearance) {
+          Text("Системное").tag(0)
+          Text("Светлое").tag(1)
+          Text("Тёмное").tag(2)
+        }
+        Divider()
+        shortcutPicker
+        Toggle("Записывать при удержании", isOn: $hold)
+        Toggle("Запускать в фоне без главного окна", isOn: $backgroundStart)
+        Button("Показать мини-окно без микрофона") { m.demo() }.disabled(m.busy || m.recording)
+        Toggle("Только копировать вместо автовставки", isOn: $copyOnly)
+        Button("Настроить автовставку в macOS…") {
+          NSWorkspace.shared.open(
+            URL(
+              string:
+                "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        }
+        Text(
+          "Для вставки разреши Voxlet управлять компьютером в разделе «Универсальный доступ». Если приложение не поддерживает вставку, нажми ⌘V."
+        ).foregroundStyle(.secondary)
+      }.toggleStyle(.switch).block()
+      VStack(alignment: .leading, spacing: 12) {
+        Toggle("Не сохранять новые записи в истории", isOn: $privacy)
+        Toggle("Хранить аудио с микрофона", isOn: $audio).disabled(privacy)
+        Button("Открыть папку истории") { NSWorkspace.shared.open(root) }
+      }.toggleStyle(.switch).block()
+    }
+  }
+  var helpPage: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text("Как диктовать").bold()
+      Text(
+        "Поставь курсор в поле ввода. "
+          + (hold
+            ? "Удерживай " + m.shortcut.title + " во время записи."
+            : "Нажми " + m.shortcut.title + " для начала и ещё раз для остановки."))
+      Text(
+        "Крестик отменяет запись. Квадрат завершает её и запускает распознавание. Внутри Voxlet результат появится на главной странице."
+      )
+      Text("Нажми на текст в истории, чтобы открыть его целиком или экспортировать с таймкодами.")
+      Text("Слова и записи обрабатываются на этом Mac. Историю можно отключить в настройках.")
+    }.block()
+  }
+}
+struct Detail: View {
+  let e: Entry
+  @ObservedObject var m: Model
+  @Environment(\.dismiss) var dismiss
+  @State var timed = false
+  var content: String {
+    if !timed { return e.text }
+    return stride(from: 0, to: e.words.count, by: 12).map { i in
+      "[" + clock(e.words[i].start) + "] "
+        + e.words[i..<min(i + 12, e.words.count)].map { $0.text }.joined(separator: " ")
+    }.joined(separator: "\n")
+  }
+  var body: some View {
+    VStack(spacing: 18) {
+      HStack {
+        Text(e.source).bold()
+        Text(clock(e.seconds))
+        Spacer()
+        Text(String(format: "Распознано за %.2f с", e.elapsed)).hint()
+      }
+      ScrollView {
+        Text(content).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+          .lineSpacing(4)
+      }
+      HStack {
+        Toggle("Таймкоды", isOn: $timed)
+        Spacer()
+        Button("Скопировать") { copyText(content) }
+        Button("Экспорт…") {
+          let p = NSSavePanel()
+          p.allowedContentTypes = [.plainText]
+          p.nameFieldStringValue = "Текст.txt"
+          if p.runModal() == .OK, let url = p.url {
+            do { try content.write(to: url, atomically: true, encoding: .utf8) } catch {
+              NSApp.presentError(error)
+            }
+          }
+        }
+        Button("Готово") { dismiss() }.keyboardShortcut(.defaultAction)
+      }
+    }.padding(24).frame(width: 610, height: 425)
+  }
+}
+struct Tray: View {
+  @ObservedObject var m: Model
+  @Environment(\.openWindow) var openWindow
+  var body: some View {
+    Button("Открыть Voxlet") {
+      openWindow(id: "main")
+      NSApp.activate(ignoringOtherApps: true)
+    }
+    Button(m.recording ? "Остановить" : "Записать") { m.toggle(external: true) }.disabled(m.busy)
+    if let e = m.entries.first { Button("Скопировать последнюю запись") { copyText(e.text) } }
+    Divider()
+    Button("Завершить Voxlet") { NSApp.terminate(nil) }
+  }
+}
+@main struct Voxlet: App {
+  @StateObject var m = Model()
+  @NSApplicationDelegateAdaptor(Lifecycle.self) var life
+  init() {
+    let args = CommandLine.arguments
+    if args.count == 3 && args[1] == "--check" {
+      do {
+        let (words, d) = try decode(URL(fileURLWithPath: args[2]))
+        precondition(
+          transform("Тест, тайни!", [Rule(from: "тайни", to: "TinyASR")], 0) == "Тест, TinyASR!")
+        print(words.map { $0.text }.joined(separator: " "))
+        fputs("duration: \(d)\n", stderr)
+        exit(0)
+      } catch {
+        print(error)
+        exit(1)
+      }
+    }
+  }
+  var body: some Scene {
+    Window("Voxlet", id: "main") {
+      Main(m: m).onReceive(
+        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
+      ) { _ in m.stop(true) }
+    }.windowStyle(.hiddenTitleBar).defaultSize(width: 900, height: 720)
+      .commands {
+        CommandGroup(replacing: .appSettings) {
+          Button("Настройки…") { m.page = 5 }.keyboardShortcut(",")
+        }
+      }
+      .restorationBehavior(.disabled)
+      .defaultLaunchBehavior(
+        prefs.bool(forKey: "background") || CommandLine.arguments.contains("--background")
+          ? .suppressed : .presented)
+    MenuBarExtra("Voxlet", systemImage: m.recording ? "record.circle.fill" : "waveform") {
+      Tray(m: m)
+    }
+  }
+}
+
+final class Lifecycle: NSObject, NSApplicationDelegate {
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
