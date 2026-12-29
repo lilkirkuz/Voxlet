@@ -117,6 +117,7 @@ struct Main: View {
               case 5: settings
               default:
                 Text("Voxlet 1.2").font(.title2.bold())
+                Link("Автор Voxlet · @lilkirkuz в Telegram", destination: URL(string: "https://t.me/lilkirkuz")!)
                 Text(
                   "Теперь во встречах можно записывать микрофон и звук Mac вместе или отдельно."
                 ).block()

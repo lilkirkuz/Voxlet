@@ -15,9 +15,13 @@
 	<key>CFBundleShortVersionString</key>
 	<string>1.2</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Для записи системного звука во встречах по вашему выбору.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 @lilkirkuz · https://t.me/lilkirkuz</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Для локальной расшифровки речи после нажатия кнопки записи.</string>
 </dict>
