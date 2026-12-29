@@ -116,10 +116,10 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.2").font(.title2.bold())
+                Text("Voxlet 1.2.1").font(.title2.bold())
                 Link("Автор Voxlet · @lilkirkuz в Telegram", destination: URL(string: "https://t.me/lilkirkuz")!)
                 Text(
-                  "Теперь во встречах можно записывать микрофон и звук Mac вместе или отдельно."
+                  "В настройках можно проверить доступ к микрофону и автовставке и открыть нужный раздел macOS."
                 ).block()
               }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 23).padding(
@@ -375,6 +375,7 @@ struct Main: View {
   }
   var settings: some View {
     Group {
+      AccessSettings()
       PillSettings(m: m)
       SourcePicker(m: m).block()
       Text("Управление").bold()
@@ -405,12 +406,6 @@ struct Main: View {
             Text("Только копировать вместо автовставки")
             Spacer()
           }
-        }
-        Button("Настроить автовставку в macOS…") {
-          NSWorkspace.shared.open(
-            URL(
-              string:
-                "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
         }
         Text(
           "Для вставки разреши Voxlet управлять компьютером в разделе «Универсальный доступ». Если приложение не поддерживает вставку, нажми ⌘V."

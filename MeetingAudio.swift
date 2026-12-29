@@ -240,7 +240,7 @@ extension Model {
     info = ""
     player?.stop()
     playing = nil
-    if source.microphone, !(await AVCaptureDevice.requestAccess(for: .audio)) {
+    if source.microphone, !(await MicrophoneAccess.ensure()) {
       notice("Разреши доступ к микрофону в настройках macOS или выбери только звук Mac.")
       return
     }

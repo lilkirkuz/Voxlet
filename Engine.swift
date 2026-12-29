@@ -265,16 +265,15 @@ final class Model: ObservableObject {
       Task { @MainActor in await self.startMeeting(selected) }
       return
     }
-    AVCaptureDevice.requestAccess(for: .audio) { ok in
-      DispatchQueue.main.async {
-        self.waiting = false
-        guard ok else {
-          self.notice("Разреши доступ к микрофону в настройках macOS")
-          return
-        }
-        if external && prefs.bool(forKey: "hold") && !self.held { return }
-        self.start()
+    Task { @MainActor in
+      let ok = await MicrophoneAccess.ensure()
+      self.waiting = false
+      guard ok else {
+        self.notice("Микрофон выключен. Открой Voxlet → Настройки → Разрешения macOS.")
+        return
       }
+      if external && prefs.bool(forKey: "hold") && !self.held { return }
+      self.start()
     }
   }
   func start() {
