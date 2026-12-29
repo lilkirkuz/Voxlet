@@ -127,7 +127,9 @@ final class Hotkey {
   var side: SideListener?
   var ref: EventHotKeyRef?
   var action: (Bool) -> Void = { _ in }
-  init() {
+  let id: UInt32
+  init(id: UInt32 = 1) {
+    self.id = id
     var types = [UInt32(kEventHotKeyPressed), UInt32(kEventHotKeyReleased)].map {
       EventTypeSpec(eventClass: UInt32(kEventClassKeyboard), eventKind: $0)
     }
@@ -135,7 +137,15 @@ final class Hotkey {
       GetApplicationEventTarget(),
       { _, event, ptr in
         guard let ptr = ptr else { return OSStatus(eventNotHandledErr) }
-        Unmanaged<Hotkey>.fromOpaque(ptr).takeUnretainedValue().action(
+        let listener = Unmanaged<Hotkey>.fromOpaque(ptr).takeUnretainedValue()
+        var identity = EventHotKeyID()
+        guard
+          GetEventParameter(
+            event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+            MemoryLayout<EventHotKeyID>.size, nil, &identity) == noErr,
+          identity.signature == 0x5441_5752, identity.id == listener.id
+        else { return OSStatus(eventNotHandledErr) }
+        listener.action(
           GetEventKind(event) == UInt32(kEventHotKeyPressed))
         return noErr
       }, 2, &types, Unmanaged.passUnretained(self).toOpaque(), nil)
@@ -155,7 +165,7 @@ final class Hotkey {
     }
     return RegisterEventHotKey(
       c.key, c.mods,
-      EventHotKeyID(signature: 0x5441_5752, id: 1), GetApplicationEventTarget(), 0, &ref) == noErr
+      EventHotKeyID(signature: 0x5441_5752, id: id), GetApplicationEventTarget(), 0, &ref) == noErr
   }
 }
 let styles = ["Обычная речь", "Сообщение", "Список"]
@@ -191,6 +201,8 @@ final class Model: ObservableObject {
   var rec: AVAudioRecorder?, timer: Timer?, hud: NSPanel?, target: pid_t?, meeting = false,
     waiting = false, held = false
   let hot = Hotkey()
+  let voice = VoiceKey()
+  @Published var voiceEnabled = false
   func save<T: Encodable>(_ value: T, _ name: String) {
     do {
       try JSONEncoder().encode(value).write(to: root.appendingPathComponent(name), options: .atomic)
@@ -212,6 +224,7 @@ final class Model: ObservableObject {
       }
     }
     bind()
+    setupVoice()
     if CommandLine.arguments.contains("--preview") {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.demo() }
     }

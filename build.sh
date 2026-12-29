@@ -13,6 +13,8 @@ for size in 16 32 128 256 512; do
   done
 done
 iconutil -c icns build/Voxlet.iconset -o "$app/Contents/Resources/Voxlet.icns"
+swiftc Keyboard/main.swift -o "$app/Contents/MacOS/VoiceKey"
+codesign --force --sign - "$app/Contents/MacOS/VoiceKey"
 swiftc -swift-version 5 -parse-as-library *.swift -o "$app/Contents/MacOS/Voxlet"
 codesign --force --sign - "$app/Contents/Resources/run"
 codesign --force --sign - "$app"

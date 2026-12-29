@@ -145,10 +145,11 @@ struct Main: View {
             Text("Сочетание клавиш").hint()
             HStack(spacing: 5) {
               Text(hold ? "Зажми" : "Нажми")
-              Text(m.shortcut.title).font(.system(size: 12, weight: .semibold)).padding(
-                .horizontal, 7
-              ).padding(.vertical, 4).background(
-                .primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
+              Text(m.voiceEnabled ? "F5 · " + m.shortcut.title : m.shortcut.title).lineLimit(1)
+                .minimumScaleFactor(0.7).font(.system(size: 12, weight: .semibold)).padding(
+                  .horizontal, 7
+                ).padding(.vertical, 4).background(
+                  .primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 5))
             }
           }.frame(maxWidth: .infinity, alignment: .leading)
           VStack(alignment: .leading, spacing: 10) {
@@ -268,6 +269,7 @@ struct Main: View {
         LabeledContent("Микрофон", value: micName)
         Divider()
         shortcutPicker
+        VoiceSwitch(m: m)
         Toggle("Записывать только при удержании", isOn: $hold).toggleStyle(.switch).frame(
           maxWidth: .infinity, alignment: .leading)
       }.block()
@@ -327,6 +329,7 @@ struct Main: View {
         }
         Divider()
         shortcutPicker
+        VoiceSwitch(m: m)
         Toggle("Записывать при удержании", isOn: $hold)
         Toggle("Запускать в фоне без главного окна", isOn: $backgroundStart)
         Button("Показать мини-окно без микрофона") { m.demo() }.disabled(m.busy || m.recording)
