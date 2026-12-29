@@ -124,6 +124,7 @@ func pasteText(_ s: String, _ target: pid_t) -> Bool {
     element as! AXUIElement, kAXSelectedTextAttribute as CFString, s as CFString) == .success
 }
 final class Hotkey {
+  var side: SideListener?
   var ref: EventHotKeyRef?
   var action: (Bool) -> Void = { _ in }
   init() {
@@ -140,6 +141,7 @@ final class Hotkey {
       }, 2, &types, Unmanaged.passUnretained(self).toOpaque(), nil)
   }
   func clear() {
+    side = nil
     if let ref = ref {
       UnregisterEventHotKey(ref)
       self.ref = nil
@@ -147,6 +149,10 @@ final class Hotkey {
   }
   func bind(_ c: Combo) -> Bool {
     clear()
+    if let code = c.singleCode {
+      side = SideListener(code) { [weak self] down in self?.action(down) }
+      return true
+    }
     return RegisterEventHotKey(
       c.key, c.mods,
       EventHotKeyID(signature: 0x5441_5752, id: 1), GetApplicationEventTarget(), 0, &ref) == noErr

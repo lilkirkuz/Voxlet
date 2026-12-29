@@ -45,17 +45,21 @@ struct Combo: Codable, Equatable {
 struct Recorder: View {
   @ObservedObject var m: Model
   @State var monitor: Any?
+  @State var candidate: UInt16?
+  @State var chord = false
   func finish() {
     if let monitor = monitor {
       NSEvent.removeMonitor(monitor)
       self.monitor = nil
     }
+    candidate = nil
+    chord = false
     m.held = false
     m.bind()
   }
   var body: some View {
     HStack {
-      Text("Сочетание клавиш")
+      Text("Горячая клавиша")
       Spacer()
       Button(monitor == nil ? m.shortcut.title + "   ✎" : "Нажми сочетание · Esc") {
         if monitor != nil {
@@ -63,7 +67,24 @@ struct Recorder: View {
           return
         }
         m.hot.clear()
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
+          if event.type == .flagsChanged {
+            let mods = event.modifierFlags.intersection([.option, .command, .shift, .control])
+            if mods.isEmpty {
+              if !chord, candidate == event.keyCode, let single = Combo.single(event.keyCode) {
+                finish()
+                m.choose(single)
+              } else {
+                candidate = nil
+                chord = false
+              }
+            } else if Combo.single(event.keyCode) != nil {
+              if candidate != nil && candidate != event.keyCode { chord = true }
+              candidate = event.keyCode
+            }
+            return event
+          }
+          chord = true
           if event.keyCode == 53 {
             finish()
             return nil
@@ -76,7 +97,13 @@ struct Recorder: View {
           m.choose(c)
           return nil
         }
-      }.help("Сочетание с ⌃, ⌥ или ⌘ либо клавиша F1–F20")
+      }.help("Нажми и отпусти одну клавишу-модификатор или введи сочетание")
+      Menu("Одна клавиша") {
+        ForEach(Combo.sides.indices, id: \.self) { i in
+          let item = Combo.sides[i]
+          Button(item.1) { if let c = Combo.single(item.0) { m.choose(c) } }
+        }
+      }.fixedSize().disabled(monitor != nil)
       Button {
         m.choose(.standard)
       } label: {
