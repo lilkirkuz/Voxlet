@@ -49,7 +49,6 @@ partial class Main:Window {
  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] static extern void keybd_event(byte vk,byte scan,uint flags,UIntPtr extra);
- string Shortcut{get{return ((cfg.Mods&2)>0?"Ctrl + ":"")+((cfg.Mods&1)>0?"Alt + ":"")+((cfg.Mods&4)>0?"Shift + ":"")+KeyInterop.KeyFromVirtualKey(cfg.Key);}}
  static string Clock(double sec){return ((int)sec/60).ToString("00")+":"+((int)sec%60).ToString("00");}
  void Save(){
    if(testing)return;
@@ -76,7 +75,7 @@ partial class Main:Window {
      }
      p.WaitForExit();if(p.ExitCode!=0)throw new Exception("Ошибка TinyASR. Проверьте папку Assets.");
    }
-   if(words.Count==0)throw new Exception("Речь не обнаружена.");
+   if(words.Count==0)return null;
    int start=0;var lines=new List<string>();
    for(int i=0;i<words.Count;i++){
      if(i==words.Count-1||i-start>=37|| (i-start>=8 && Regex.IsMatch(words[i],@"[.?!…]$"))||times[i+1]-ends[i]>1.3){
@@ -108,6 +107,7 @@ partial class Main:Window {
    try{
      if(data==null)data=await Task.Run(()=>ImportPcm(path));
      var e=await Task.Run(()=>Decode(data,meet,path!=null?Path.GetFileNameWithoutExtension(path):meet?"Встреча "+DateTime.Now.ToString("dd.MM HH:mm"):"Микрофон"));
+     if(!HasSpeech(e))return;
      if(keep&&!cfg.Hide&&(meet?cfg.KeepMeet:cfg.KeepMic)){
        try{StoreAudio(e,data);}catch(Exception ex){MessageBox.Show("Аудио не сохранено. "+ex.Message);}
      }
@@ -141,6 +141,7 @@ partial class Main:Window {
  }
 
  void Tick(){
+   CheckHeldModifier();
    PlaybackTick();
    if(mic!=null){
      try{mic.Read();if((latched && GetAsyncKeyState(heldKey)>=0)||mic.Seconds>=7200){Finish(false);return;}}
@@ -150,32 +151,16 @@ partial class Main:Window {
    UpdateHud();Pulse();
  }
  bool bound;
- void Bind(){
-   if(testing)return;
-   UnregisterHotKey(handle,1);UnregisterHotKey(handle,2);
-   bound=RegisterHotKey(handle,1,(uint)(cfg.Mods|0x4000),(uint)cfg.Key);
-   if(cfg.F5&&!RegisterHotKey(handle,2,0x4000,116)){cfg.F5=false;MessageBox.Show("F5 уже занята.");}
- }
  IntPtr Hook(IntPtr h,int msg,IntPtr w,IntPtr l,ref bool handled){
+   if(msg==0xFF&&!testing)RawShortcut(l);
    if(msg==0x312){handled=true;Toggle(false,true,w.ToInt32()==2?116:cfg.Key);}
    return IntPtr.Zero;
- }
- void OnKey(object sender,KeyEventArgs e){
-   if(!picking)return;e.Handled=true;
-   var k=e.Key==Key.System?e.SystemKey:e.Key;
-   if(k==Key.Escape){picking=false;Bind();Draw();return;}
-   int vk=KeyInterop.VirtualKeyFromKey(k);
-   int mods=(int)Keyboard.Modifiers;
-   if((vk<48||vk>90)&&(vk<112||vk>135))return;
-   if((mods&7)==0&&vk<112)return;
-   if(vk==116 && mods==0)cfg.F5=false;
-   cfg.Key=vk;cfg.Mods=mods&7;picking=false;Bind();Save();Draw();
  }
  void Reveal(){Show();WindowState=WindowState.Normal;Activate();}
  void Setup(){
    if(testing){bound=true;Draw();return;}
    handle=new WindowInteropHelper(this).Handle;HwndSource.FromHwnd(handle).AddHook(Hook);
-   Bind();PreviewKeyDown+=OnKey;timer.Tick+=delegate{Tick();};timer.Start();
+   Bind();PreviewKeyDown+=OnKey;PreviewKeyUp+=OnKeyUp;Deactivated+=delegate{CancelPick();};timer.Tick+=delegate{Tick();};timer.Start();
    if(!testing){
      tray=new System.Windows.Forms.NotifyIcon{Text="Voxlet",Icon=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location),Visible=true};
      tray.DoubleClick+=delegate{Reveal();};
@@ -192,6 +177,6 @@ partial class Main:Window {
    if(busy){e.Cancel=true;return;}
    if(mic!=null && MessageBox.Show("Отменить запись и выйти?","Voxlet",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
    ready=false;view.Dispose();timer.Stop();StopPlay();CloseHud();if(mic!=null)mic.Dispose();if(tray!=null)tray.Dispose();
-   UnregisterHotKey(handle,1);UnregisterHotKey(handle,2);base.OnClosing(e);
+   Unbind();base.OnClosing(e);
  }
 }

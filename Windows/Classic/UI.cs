@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -230,13 +230,14 @@ partial class Main{
      Hit(body,x,y+52,204+dx/3,69,()=>{cfg.Size=j;Save();Draw();},sizes[i]+(cfg.Size==i?" · выбрано":""),10);
    }
  }
+ void PickResult(bool success){Draw();}
  void ShortcutRow(int y){
-   L(body,"Горячая клавиша",39,y,246,24);
-   Btn(body,picking?"Нажми клавиши…":Shortcut+"  ✎",308+dx,y,166,()=>{picking=true;UnregisterHotKey(handle,1);UnregisterHotKey(handle,2);Keyboard.ClearFocus();Focus();Draw();},24,null,12);
+   L(body,picking?"Нажми и отпусти клавишу · Esc отмена":"Горячая клавиша",39,y,266,24,picking?12:13);
+   Btn(body,picking?"Нажми клавиши…":Shortcut+"  ✎",308+dx,y,166,()=>{BeginPick();Draw();Keyboard.ClearFocus();Focus();},24,null,12);
    Menu(body,new[]{"Нажатие","Удержание"},cfg.Hold?1:0,482+dx,y,138,i=>{cfg.Hold=i==1;Save();Draw();});
    IB(body,"\uE777",633+dx,y,()=>{cfg.Mods=3;cfg.Key=86;cfg.Hold=false;picking=false;Bind();Save();Draw();},"Вернуть Ctrl + Alt + V");
    Switch(body,"Назначить Voxlet на F5 для диктовки",39,y+39,302,cfg.F5,()=>{cfg.F5=!cfg.F5;Bind();});
-   L(body,"F5 запускает Voxlet, пока приложение открыто.",39,y+67,436,20,11,false,muted);
+   L(body,picking&&keyError!=""?keyError:"F5 запускает Voxlet, пока приложение открыто.",39,y+67,490,20,11,false,picking?"FF9268":muted);
    Btn(body,"Освободить F5",541+dx,y+69,124,()=>{cfg.F5=false;Bind();Save();Draw();},20,null,11);
  }
  void Dict(){
@@ -419,11 +420,12 @@ partial class Main{
    Wrap(body,"Речь обрабатывается на этом ПК. Историю можно отключить в настройках.",39,209,620);
  }
  void News(){
-   L(body,"Voxlet · Windows 0.3",23,11,500,26,18,true);
+   L(body,"Voxlet · Windows 0.4",23,11,500,26,18,true);
    L(body,"Автор Voxlet · @lilkirkuz в Telegram",23,52,420,20,13,false,"389AFF");
    Hit(body,23,50,242,24,()=>Process.Start("https://t.me/lilkirkuz"));
    Box(body,23,90,658+dx,116,card,16);
-   L(body,"Версия для Windows · 0.3",39,105,600,22,13,true);
-   Wrap(body,"Окно меняет размер. Ctrl + 1–7 переключают разделы, Ctrl + O открывает WAV. В настройках можно перейти к разрешениям микрофона Windows.",39,142,610);
+   L(body,"Версия для Windows · 0.4",39,105,600,22,13,true);
+   Wrap(body,"Назначайте правый или левый Ctrl отдельно. Если речи нет, уведомление вверху экрана исчезнет само через три секунды.",39,142,610);
+   Btn(body,"Скачать обновления",23,225,200,()=>Process.Start("https://github.com/lilkirkuz/Voxlet#windows"),30);
  }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.3.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.4.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.4.0.0")]
 partial class Main{
  Window hud;
  Canvas pill;
@@ -21,25 +21,23 @@ partial class Main{
  int pillIndex;
  List<Border> bars=new List<Border>();
  double[] levels=new double[24];
- void CloseHud(){if(hud!=null){hud.Close();hud=null;}bars.Clear();hudTime=null;}
+ void CloseHud(){if(hud!=null){hud.Close();hud=null;}bars.Clear();hudTime=null;notice=false;}
  void ShowHud(bool preview){
-   CloseHud();pillIndex=cfg.Size;
+   pillIndex=cfg.Size;
    int w=new[]{104,160,222}[pillIndex],h=new[]{26,32,40}[pillIndex],n=new[]{11,14,24}[pillIndex];
-   var area=SystemParameters.WorkArea;
-   pill=new Canvas{Width=w,Height=h,Background=Brushes.Transparent};
-   hud=new Window{WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,Topmost=true,ShowActivated=false,ShowInTaskbar=false,Width=w,Height=h,Left=area.Left+(area.Width-w)/2,Top=area.Top+9,Content=pill};
-   Box(pill,0,0,w,h,"000000",h/2);
+   CreateHud(w,h);
    L(pill,"×",3,0,21,h,16,false,"BBBBBB",true);
    Hit(pill,0,0,24,h,()=>{if(preview)CloseHud();else Finish(true);},"Отменить",14);
    Box(pill,w-24,h/2-9,18,18,"451516",9);Box(pill,w-19,h/2-4,8,8,"FF453A",2);
    Hit(pill,w-27,0,27,h,()=>{if(preview)CloseHud();else Finish(false);},"Завершить",12);
    if(pillIndex!=0)hudTime=L(pill,"00:00",w-70,0,42,h,12,true,"EEEEEE",true);
    for(int i=0;i<n;i++)bars.Add(Box(pill,27+i*(pillIndex==0?4.5:pillIndex==1?4.4:5.3),h/2-1,2.5,3,i<n/2?"42F1EF":"32BFFF",1.25));
-   shown=DateTime.UtcNow;Array.Clear(levels,0,24);if(testing){hud.Left=-12000;hud.Top=-12000;hud.Topmost=false;}hud.Show();UpdateHud();
+   Array.Clear(levels,0,24);hud.Show();UpdateHud();
  }
  void UpdateHud(){
    if(hud==null)return;
    double time=(DateTime.UtcNow-shown).TotalSeconds;
+   if(notice){if(time>=3)CloseHud();return;}
    if(mic==null&&time>4){CloseHud();return;}
    Array.Copy(levels,1,levels,0,23);levels[23]=mic==null?0:Math.Min(1,Math.Sqrt(mic.Level)*1.9);
    for(int i=0;i<bars.Count;i++){
@@ -51,7 +49,7 @@ partial class Main{
  }
  Main(){
    if(!testing&&File.Exists(file))using(var f=File.OpenRead(file))cfg=(Prefs)serializer.Deserialize(f);
-   Title="Voxlet · Windows 0.3";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+   Title="Voxlet · Windows 0.4";FontFamily=new FontFamily("Segoe UI");FontSize=13;
    WindowStartupLocation=WindowStartupLocation.CenterScreen;
    TextOptions.SetTextFormattingMode(frame,TextFormattingMode.Ideal);
    frame.Width=900;frame.Height=690;frame.ClipToBounds=true;
@@ -75,7 +73,8 @@ partial class Main{
    var e=Decode(Recorder.Wave(wav),true,"Проверка записи");sw.Stop();
    if(!e.Text.Contains("Сегодня хорошая погода")||!e.Timed.StartsWith("00:"))throw new Exception("ASR failed");
    Console.WriteLine("ASR "+sw.ElapsedMilliseconds+" ms "+e.Text+" | "+e.Timed);
-   try{Decode(new byte[64000],false,"");throw new Exception("Silence failed");}catch(Exception ex){if(ex.Message!="Речь не обнаружена.")throw;}
+   CheckShortcutLogic();BeginPick();SetShortcut(163,0);if(picking||Shortcut!="Правый Ctrl")throw new Exception("Classic pick");BeginPick();SetShortcut(86,3);
+   TestNotice(Decode(new byte[64000],false,""),folder);
    cfg.Rules.Add(new Rule{From="вокслет",To="Voxlet"});cfg.Rules.Add(new Rule{From="тайни аср",To="TinyASR"});
    if(Transform("Вокслет",0)!="Voxlet"||Transform("Проверка.",1)!="проверка"||Transform("Раз. Два",2)!="• Раз\n• Два")throw new Exception("Rules");
    var d=Decode(Recorder.Wave(wav),false,"Микрофон");Accept(d);
@@ -87,7 +86,7 @@ partial class Main{
    if(longEntry.Timed.Split('\n').Length<3)throw new Exception("Timestamps");
    Accept(e);Accept(longEntry);
    var scales=new[]{100,125,150};
-   int shots=0;
+   int shots=3;
    var sizesToTest=new[]{new Size(780,520),new Size(900,690),new Size(1280,880)};
    foreach(var theme in new[]{2,1}){
      cfg.Theme=theme;

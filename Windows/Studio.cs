@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Shell;
 using System.Windows.Media;
@@ -60,6 +60,7 @@ partial class Main{
    if(testing){Console.Error.WriteLine(ex);Application.Current.Shutdown(1);}
    else MessageBox.Show(ex.Message,"Voxlet");
  }
+ void PickResult(bool success){Send(new {keyResult=true,success,error=keyError,shortcut=Shortcut});}
  void Send(object obj){if(ready&&view.CoreWebView2!=null)view.CoreWebView2.PostWebMessageAsJson(js.Serialize(obj));}
  void Draw(bool first=false){
    if(!ready)return;
@@ -78,10 +79,11 @@ partial class Main{
  }
  public class Cmd{public string op{get;set;}public int i{get;set;}public string text{get;set;}public string value{get;set;}public double sec{get;set;}}
  void Command(Cmd c,string path){
-   if(testing&&!new[]{"ready","page","Style","Theme","Size","Source","add","remove","draft"}.Contains(c.op))return;
+   if(testing&&!new[]{"ready","page","Style","Theme","Size","Source","add","remove","draft","keyStart","key","keyCancel"}.Contains(c.op))return;
    int i=c.i;Entry e=i>=0&&i<entries.Count?entries[i]:null;
    switch(c.op){
      case "ready":if(ready)return;ready=true;Draw();if(testing)TestStudio();return;
+     case "updates":Process.Start("https://github.com/lilkirkuz/Voxlet#windows");return;
      case "min":WindowState=WindowState.Minimized;return;
      case "max":WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;return;
      case "close":Close();return;
@@ -114,8 +116,9 @@ partial class Main{
      case "KeepMeet":if(!cfg.Hide)cfg.KeepMeet=!cfg.KeepMeet;break;
      case "KeepMic":if(!cfg.Hide)cfg.KeepMic=!cfg.KeepMic;break;
      case "F5":cfg.F5=!cfg.F5;Bind();break;
-     case "keyStart":picking=true;UnregisterHotKey(handle,1);UnregisterHotKey(handle,2);return;
-     case "key":if(i>=112&&i<=135||i>=48&&i<=90&&c.sec>=1){cfg.Key=i;cfg.Mods=((int)c.sec)&7;if(i==116&&cfg.Mods==0)cfg.F5=false;}picking=false;Bind();break;
+     case "keyStart":BeginPick();return;
+     case "keyCancel":CancelPick();return;
+     case "key":SetShortcut(i,(int)c.sec);return;
      default:return;
    }
    Save();Draw();

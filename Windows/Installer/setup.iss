@@ -2,15 +2,15 @@
 #ifdef Classic
   #define Title "Voxlet Classic"
   #define Id "Voxlet.Classic"
-  #define Ver "0.3"
+  #define Ver "0.4"
   #define Lock "Local\VoxletWindows03Compat"
-  #define FileBase "Voxlet-Classic-0.3-Windows-x64-Setup"
+  #define FileBase "Voxlet-Classic-0.4-Windows-x64-Setup"
 #else
   #define Title "Voxlet"
   #define Id "Voxlet.Studio"
-  #define Ver "0.5"
+  #define Ver "0.6"
   #define Lock "Local\VoxletWindows05"
-  #define FileBase "Voxlet-0.5-Windows-x64-Setup"
+  #define FileBase "Voxlet-0.6-Windows-x64-Setup"
 #endif
 [Setup]
 AppId={#Id}
@@ -20,8 +20,14 @@ AppVerName={#Title} {#Ver}
 AppPublisher=lilkirkuz
 AppPublisherURL={#Site}
 AppSupportURL={#Site}/issues
-AppUpdatesURL={#Site}/releases
+AppUpdatesURL={#Site}/#windows
+#ifdef Isolated
+AppMutex=Local\Voxlet.Test.{#Id}
+#else
 AppMutex={#Lock}
+UsePreviousAppDir=yes
+UsePreviousTasks=yes
+#endif
 VersionInfoVersion={#Ver}.0.0
 DefaultDirName={localappdata}\Programs\{#Title}
 DisableDirPage=yes
@@ -99,4 +105,28 @@ begin
   end;
 #endif
   Result := True;
+end;
+
+var
+  Updating: Boolean;
+
+procedure InitializeWizard();
+var
+  Existing, Previous: String;
+begin
+  Existing := AddBackslash(WizardDirValue) + 'Voxlet.exe';
+  Updating := GetVersionNumbersString(Existing, Previous);
+  if Updating then begin
+    Log('Voxlet upgrade: ' + Previous + ' -> {#Ver}');
+    WizardForm.WelcomeLabel1.Caption := 'Обновление {#Title}';
+    WizardForm.WelcomeLabel2.Caption :=
+      'Установлена версия ' + Previous + '. Мастер установит {#Title} {#Ver} в ту же папку.' + #13#10#13#10 +
+      'История, словарь, записи и настройки в папке Data сохранятся.';
+  end;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if Updating and (CurPageID = wpReady) then
+    WizardForm.NextButton.Caption := 'Обновить';
 end;

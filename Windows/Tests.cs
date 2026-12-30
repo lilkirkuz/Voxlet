@@ -55,6 +55,25 @@ partial class Main{
      var folder=Path.GetFullPath(testArgs[2]);Directory.CreateDirectory(folder);
      var core=view.CoreWebView2;
      await Task.Delay(600);Console.WriteLine("Silent test, isolated state");
+     CheckShortcutLogic();
+     await Go(5);await Task.Delay(180);
+     foreach(var key in new[]{"ControlRight","ControlLeft","KeyV","Escape"}){
+       await core.ExecuteScriptAsync("document.querySelector('[data-op=hotkey]').click()");
+       await Task.Delay(170);
+       await Check(picking,"Picker did not start");
+       string code=key=="KeyV"?"ControlRight":key;
+       string events="function hit(type,code,ctrl,alt){document.dispatchEvent(new KeyboardEvent(type,{code:code,key:code,ctrlKey:ctrl,altKey:alt,bubbles:true,cancelable:true}))}";
+       await core.ExecuteScriptAsync("(()=>{"+events+"hit('keydown','"+code+"',true,false);"+
+          (key=="KeyV"?"hit('keydown','KeyV',true,true);":"")+"hit('keyup','"+code+"',false,false);})()");
+       for(int wait=0;wait<60;wait++){
+         if(!picking&&await core.ExecuteScriptAsync("!dialog.open")=="true")break;
+         await Task.Delay(40);
+       }
+       int expected=key=="ControlRight"?163:key=="ControlLeft"?162:86;
+       await Check(!picking&&cfg.Key==expected&&cfg.Mods==(expected==86?3:0)&&await core.ExecuteScriptAsync("!dialog.open")=="true","Picker "+key);
+       Console.WriteLine("PASS dialog closed "+key+" "+Shortcut);
+     }
+     await Go(0);await Task.Delay(200);
      var raw=Recorder.Wave(testArgs[1]);var sw=Stopwatch.StartNew();
      var d=await Task.Run(()=>Decode(raw,false,"Синтетическая речь"));sw.Stop();
      Console.WriteLine("ASR "+sw.ElapsedMilliseconds+"ms "+d.Text);
@@ -65,8 +84,8 @@ partial class Main{
      var e=await Task.Run(()=>Decode(sample.ToArray(),true,"Проверка таймкодов"));
      Console.WriteLine(e.Timed);
      if(e.Timed.Split('\n').Length!=3)throw new Exception("timestamps");
-     try{await Task.Run(()=>Decode(new byte[64000],false,""));throw new Exception("silence");}
-     catch(Exception ex){if(ex.Message!="Речь не обнаружена.")throw;}
+     var silence=await Task.Run(()=>Decode(new byte[64000],false,""));
+     TestNotice(silence,folder);shotCount+=3;
      Accept(e);Accept(d);draft="";
      cfg.Rules.Add(new Rule{From="вокслет",To="Voxlet"});cfg.Rules.Add(new Rule{From="тайни аср",To="TinyASR"});
      if(Transform("Вокслет",0)!="Voxlet"||Transform("Тест.",1)!="тест"||Transform("Раз. Два",2)!="• Раз\n• Два")throw new Exception("Rules");

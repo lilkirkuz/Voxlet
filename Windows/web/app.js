@@ -1,6 +1,6 @@
-﻿'use strict';
+'use strict';
 const $=s=>document.querySelector(s),web=chrome.webview,dialog=$('dialog');
-let S={},filter=0,query='',opened=-1,stamps=true,toastTimer,pick=false,phase=0,volume=0,observed,frame=0;
+let S={},filter=0,query='',opened=-1,stamps=true,toastTimer,pick=false,modifier=0,phase=0,volume=0,observed,frame=0;
 const titles=['Диктовка','История','Встречи','Словарь','Помощь','Настройки','Что нового'],icons=['mic','history','users','book-open','circle-help','settings','sparkles'],styles=['Обычная речь','Сообщение','Список'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 const ic=n=>`<i data-lucide="${n}"></i>`,send=(op,i=0,text='',value='',sec=0)=>web.postMessage({op,i,text,value,sec});
@@ -53,9 +53,9 @@ function render(){
  let y=$('main').scrollTop;
  const active=document.activeElement,focusKey=active?.dataset.op,optionKey=active?.dataset.choose,navKey=active?.dataset.page,idx=active?.dataset.i;
  document.documentElement.classList.toggle('light',S.light);sidebar();
- let tools=S.page===0||S.page===2?btn('import','Импорт файла','upload'):S.page===1?'':S.page===6?'<span class="sub">Windows · 0.5</span>':'';
+ let tools=S.page===0||S.page===2?btn('import','Импорт файла','upload'):S.page===1?'':S.page===6?btn('updates','Скачать обновления','external-link'):'';
  if((S.live||S.busy)&&S.page!==0&&S.page!==2)tools=btn('record',S.busy?'Распознаю…':'Остановить','square','primary');
- $('main').innerHTML=`<section><header><h1>${titles[S.page]}</h1>${tools}</header>${[()=>home(false),historyPage,()=>home(true),dictionary,help,settings,()=>article('Новый интерфейс','Индикатор реагирует на голос, последние записи доступны прямо на главной, а поиск по диктовкам и встречам собран в истории.')+article('Встречи','Записывайте микрофон и звук ПК вместе или по отдельности. Перемещайтесь по аудио, нажимая на текст.')+article('Voxlet для Windows','На основе Voxlet 1.2.3 от @lilkirkuz. Распознавание — TinyASR, определение речи — Silero VAD.')][S.page]()}</section>`;
+ $('main').innerHTML=`<section><header><h1>${titles[S.page]}</h1>${tools}</header>${[()=>home(false),historyPage,()=>home(true),dictionary,help,settings,()=>article('Одна клавиша для диктовки','Назначьте левый или правый Ctrl, Shift или Alt. Когда клавиша назначена, окно закроется само.')+article('Уведомление о тишине','Если речь не обнаружена, сообщение появится вверху экрана и исчезнет через три секунды.')+article('Voxlet для Windows · 0.6','На основе Voxlet 1.2.3 от @lilkirkuz. Распознавание — TinyASR, определение речи — Silero VAD.')][S.page]()}</section>`;
  $('main').scrollTop=y;
  for(const t of document.querySelectorAll('select'))t.setAttribute('aria-label',t.closest('.option')?.querySelector('h3')?.textContent||'Параметр');
  for(const t of document.querySelectorAll('input,textarea'))t.setAttribute('aria-label',t.placeholder||'Текст диктовки');
@@ -89,8 +89,10 @@ function act(op,i,x){
  case 'Style':dialog.close();break;
  case 'audio':modal(head('Запись встреч')+storage());return;
  case 'Hide':case 'KeepMic':case 'KeepMeet':dialog.close();break;
- case 'hotkey':pick=true;send('keyStart');modal(head('Нажмите новое сочетание')+'<p>Используйте Ctrl, Alt или Shift с буквой или цифрой. Также подойдут клавиши F1–F24. Esc — отмена.</p><div class="top">'+btn('reset','Вернуть Ctrl + Alt + V')+'</div>');return;
- case 'reset':pick=false;dialog.close();send('key',86,'','',3);return;
+ case 'hotkey':
+   pick=true;modifier=0;send('keyStart');
+   modal(head('Горячая клавиша')+'<p>Нажмите и отпустите одну клавишу, например правый Ctrl. Левый и правый Ctrl, Shift и Alt различаются.</p><p>Также можно выбрать F1–F24 или сочетание с буквой или цифрой.</p><p id="keyHint" role="status">Ожидание нажатия… · Esc для отмены</p><div class="top">'+btn('reset','Вернуть Ctrl + Alt + V')+'</div>');return;
+ case 'reset':send('key',86,'','',3);return;
  }
  send(op,i)
 }
@@ -100,10 +102,32 @@ function init(){
  $('main').tabIndex=-1;
  $('#win').innerHTML=ib('min','minus','Свернуть')+ib('max','square','Развернуть')+ib('close','x','Закрыть');
  document.addEventListener('click',ev=>{let x=ev.target.closest('[data-op],[data-page]');if(!x)return;if(x.dataset.page!==undefined){query='';filter=0;send('page',+x.dataset.page)}else act(x.dataset.op,+x.dataset.i||0,x)});
- dialog.onclose=()=>{opened=-1;if(pick){pick=false;send('key')}};
+
+ const sideKey=e=>({ShiftLeft:160,ShiftRight:161,ControlLeft:162,ControlRight:163,AltLeft:164,AltRight:165})[e.code]||0;
+ dialog.onclose=()=>{if(dialog.open)return;opened=-1;if(pick){pick=false;send('keyCancel')}};
+ document.addEventListener('keyup',ev=>{
+   if(!pick)return;
+   ev.preventDefault();
+   if(modifier>0&&sideKey(ev)===modifier)send('key',modifier);
+   if(!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey)modifier=0;
+ });
  document.addEventListener('keydown',ev=>{
- if(pick){ev.preventDefault();let mod=(ev.altKey?1:0)+(ev.ctrlKey?2:0)+(ev.shiftKey?4:0),k=ev.keyCode;
- if(k===27)dialog.close();else if((mod&&k>=48&&k<=90)||(k>=112&&k<=135)){pick=false;dialog.close();send('key',k,'','',mod)}return}
+ if(pick){
+   ev.preventDefault();if(ev.repeat)return;
+   if(ev.key==='Escape'||ev.keyCode===27){dialog.close();return}
+   const vk=sideKey(ev),hint=$('#keyHint');
+   if(vk){
+     modifier=modifier===0?vk:-1;
+     hint.textContent=modifier<0?'Добавьте букву или цифру':['Левый Shift','Правый Shift','Левый Ctrl','Правый Ctrl','Левый Alt','Правый Alt'][vk-160]+' · отпустите для сохранения';
+     return;
+   }
+   modifier=0;
+   const mod=(ev.altKey?1:0)+(ev.ctrlKey?2:0)+(ev.shiftKey?4:0)+(ev.metaKey?8:0);
+   let k=ev.keyCode;
+   if(/^Key[A-Z]$/.test(ev.code))k=ev.code.charCodeAt(3);
+   if(/^Digit[0-9]$/.test(ev.code))k=ev.code.charCodeAt(5);
+   send('key',k,'','',mod);return;
+ }
  if(!dialog.open&&ev.ctrlKey&&!ev.altKey&&!ev.shiftKey){
    if(/^Digit[1-7]$/.test(ev.code)){ev.preventDefault();document.querySelectorAll('aside [data-page]')[Number(ev.code.slice(5))-1].click();return}
    if(ev.code==='KeyO'){ev.preventDefault();send('import');return}
@@ -121,6 +145,12 @@ function init(){
  web.addEventListener('message',ev=>{let n=ev.data;
  if(n.tick){volume=.62*volume+.38*Math.min(1,Math.sqrt(n.level)*2.3);if($('#time')&&!S.paused)$('#time').textContent=n.tick;return}
  if(n.play){if($('#elapsed')&&opened===S.playing){$('#elapsed').textContent=n.play;if(!$('#seek').matches(':active'))$('#seek').value=n.position;let all=[...dialog.querySelectorAll('.pass')];all.forEach((el,i)=>el.classList.toggle('now',+el.dataset.at<=n.position&&(!all[i+1]||+all[i+1].dataset.at>n.position)))}return}
+ if(n.keyResult){
+   if(n.error){if($('#keyHint'))$('#keyHint').textContent=n.error;return}
+   if(pick){pick=false;modifier=0;dialog.close()}
+   if(n.success)toast('Назначено: '+n.shortcut);
+   return;
+ }
  if(n.message){if(dialog.open){const b=dialog.querySelector('[data-op=copy]');if(b){const t=b.innerHTML;b.innerText='Скопировано';setTimeout(()=>b.innerHTML=t,1400)}}else toast(n.message);return}
  if(S.page!==n.page){$('main').scrollTop=0;dialog.close();query=''}
  if(S.busy&&!n.busy){$('main').scrollTop=0;query='';dialog.close()}
