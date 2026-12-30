@@ -1,0 +1,7 @@
+/build/
+/target/
+/model/Assets/
+Data/
+WebCache/
+screens/
+.qa-*/
