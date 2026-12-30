@@ -4,8 +4,8 @@
   <p><strong>Русская диктовка и расшифровка встреч для Windows и macOS</strong></p>
   <p>Voxlet распознаёт речь на твоём компьютере. Модель уже внутри, интернет и аккаунт не нужны.</p>
   <p>
-    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-0.5-Windows-x64.zip"><img alt="Скачать для Windows x64" src="https://img.shields.io/badge/Windows_x64-0.5-7055cf?style=for-the-badge"></a>
-    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-Classic-0.3-Windows-x64.zip"><img alt="Скачать Classic для Windows x64" src="https://img.shields.io/badge/Windows_Classic-0.3-444653?style=for-the-badge"></a>
+    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-0.5-Windows-x64-Setup.exe"><img alt="Скачать для Windows x64" src="https://img.shields.io/badge/Windows_x64-0.5-7055cf?style=for-the-badge"></a>
+    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-Classic-0.3-Windows-x64-Setup.exe"><img alt="Скачать Classic для Windows x64" src="https://img.shields.io/badge/Windows_Classic-0.3-444653?style=for-the-badge"></a>
     <a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg"><img alt="Скачать для Mac" src="https://img.shields.io/badge/macOS-1.2.3-087db8?style=for-the-badge"></a>
   </p>
   <p><a href="https://github.com/lilkirkuz/Voxlet/releases">Все версии</a> · <a href="docs/guide.md">Инструкция для Mac</a> · <a href="https://t.me/lilkirkuz">Telegram</a></p>
@@ -15,8 +15,8 @@
 
 | Версия | Возможности | Скачать |
 | --- | --- | --- |
-| **Windows 0.5** | Диктовка, запись звука ПК и микрофона вместе, пауза, импорт аудио и видео, воспроизведение по таймкодам | [ZIP для x64 ↓](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-0.5-Windows-x64.zip) |
-| **Windows Classic 0.3** | Диктовка, запись встреч с микрофона, импорт WAV, экспорт текста с таймкодами. Работает без WebView2 | [ZIP для x64 ↓](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-Classic-0.3-Windows-x64.zip) |
+| **Windows 0.5** | Диктовка, запись звука ПК и микрофона вместе, пауза, импорт аудио и видео, воспроизведение по таймкодам | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-0.5-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-0.5-Windows-x64.zip) |
+| **Windows Classic 0.3** | Диктовка, запись встреч с микрофона, импорт WAV, экспорт текста с таймкодами. Работает без WebView2 | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-Classic-0.3-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/Voxlet-Classic-0.3-Windows-x64.zip) |
 | **macOS 1.2.3** | Диктовка и встречи на Mac с Apple Silicon и macOS 26 или новее | [DMG для Mac ↓](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg) |
 
 ## Windows
@@ -29,13 +29,17 @@
 
 ### Первый запуск
 
-1. Скачай ZIP и распакуй его целиком в папку, куда можно записывать файлы. Для каждой версии используй отдельную папку.
-2. Запусти `Voxlet.exe`. Для обеих версий нужны Windows x64 и .NET Framework 4.8. Для версии 0.5 также нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+1. Скачай **установщик EXE** и запусти его. Мастер добавит Voxlet в меню «Пуск» для текущего пользователя. Ярлык на рабочем столе можно отключить. Права администратора не требуются.
+2. Если предпочитаешь **Portable ZIP**, распакуй архив целиком в отдельную папку и запусти `Voxlet.exe`. Обеим версиям нужны Windows 10 или новее, x64 и .NET Framework 4.8. Для 0.5 также нужен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 3. Нажми <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd>, произнеси фразу и нажми сочетание ещё раз. При диктовке из другого приложения вставь результат через <kbd>Ctrl</kbd> + <kbd>V</kbd>.
 
 История и настройки хранятся в папке `Data` рядом с программой. Не передавай её вместе с приложением. В версии 0.5 хранение аудио по умолчанию выключено. Чтобы слушать встречу по таймкодам, включи «Хранить аудио встреч» до начала записи.
 
-[Инструкция для Windows 0.5](Windows/README.txt) · [Инструкция для Classic](Windows/Classic/README.txt) · [Контрольные суммы SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/SHA256SUMS.txt)
+[Инструкция для Windows 0.5](Windows/README.txt) · [Инструкция для Classic](Windows/Classic/README.txt)
+
+Установленные версии можно удалить через «Параметры» → «Приложения». История остаётся в папке `Data` внутри `%LOCALAPPDATA%\Programs\Voxlet` или `%LOCALAPPDATA%\Programs\Voxlet Classic`. История из portable-версии автоматически не переносится.
+
+Файлы Windows без цифровой подписи. Проверь SHA-256 перед запуском — [установщики EXE](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/SHA256-Setup.txt) · [архивы ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.5/SHA256SUMS.txt).
 
 ## macOS
 
@@ -92,6 +96,8 @@ Voxlet использует [TinyASR](https://huggingface.co/TelegramMessenger/T
 ```
 
 Сборки появятся в `Windows\build\Voxlet` и `Windows\Classic\build\Voxlet`. Для переноса скопируй всю папку соответствующей версии.
+
+Для создания установщиков собери обе версии, затем запусти `.\Windows\Installer\build.ps1` с компилятором [Inno Setup 6.7.4](https://jrsoftware.org/isinfo.php) в PATH. Путь к `ISCC.exe` можно указать через `-Compiler`. Оба EXE появятся в `Windows\build\installers`.
 
 ### macOS
 
