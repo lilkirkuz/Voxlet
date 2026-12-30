@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-0.6-Windows-x64-Setup.exe"><img alt="Скачать для Windows x64" src="https://img.shields.io/badge/Windows_x64-0.6-7055cf?style=for-the-badge"></a>
     <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-Classic-0.4-Windows-x64-Setup.exe"><img alt="Скачать Classic для Windows x64" src="https://img.shields.io/badge/Windows_Classic-0.4-444653?style=for-the-badge"></a>
-    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg"><img alt="Скачать для Mac" src="https://img.shields.io/badge/macOS-1.2.3-087db8?style=for-the-badge"></a>
+    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg"><img alt="Скачать для Mac" src="https://img.shields.io/badge/macOS-1.2.4-087db8?style=for-the-badge"></a>
   </p>
   <p><a href="https://github.com/lilkirkuz/Voxlet/releases">Все версии</a> · <a href="docs/guide.md">Инструкция для Mac</a> · <a href="https://t.me/lilkirkuz">Telegram</a></p>
 </div>
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | **Windows 0.6** | Диктовка, запись звука ПК и микрофона вместе, пауза, импорт аудио и видео, воспроизведение по таймкодам | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-0.6-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-0.6-Windows-x64.zip) |
 | **Windows Classic 0.4** | Диктовка, запись встреч с микрофона, импорт WAV, экспорт текста с таймкодами. Работает без WebView2 | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-Classic-0.4-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.6/Voxlet-Classic-0.4-Windows-x64.zip) |
-| **macOS 1.2.3** | Диктовка и встречи на Mac с Apple Silicon и macOS 26 или новее | [DMG для Mac ↓](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg) |
+| **macOS 1.2.4** | Диктовка и встречи на Mac с Apple Silicon и macOS 26 или новее | [DMG для Mac ↓](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg) |
 
 ## Windows
 
@@ -65,12 +65,18 @@
 
 ### Первый запуск
 
-1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg) и перетащи Voxlet в «Программы».
+1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg) и перетащи Voxlet в «Программы».
 2. Запусти Voxlet и нажми <kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>Пробел</kbd>. При первом запуске диктовки разреши доступ к микрофону.
 3. Произнеси фразу и повтори сочетание. Для вставки в другие приложения разреши Voxlet доступ в разделе «Универсальный доступ». Если поле не принимает текст, нажми <kbd>⌘ V</kbd>.
 
 > [!IMPORTANT]
-> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.3/Voxlet-1.2.3-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
+> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
+
+### Обновления на Mac
+
+В разделе «Что нового» или «Настройки» нажми **«Проверить обновления»**. Когда доступна новая версия, кнопка **«Обновить»** загружает DMG с GitHub, сверяет SHA-256 и открывает образ. Заверши Voxlet, перетащи приложение в «Программы» и открой его снова. История хранится отдельно от приложения.
+
+Проверка при запуске включается по желанию. Voxlet запрашивает только список релизов, без записей и расшифровок. При замене версии с личной подписью на публичную macOS может повторно запросить разрешения.
 
 ### Диктовка
 
@@ -104,20 +110,7 @@ Voxlet использует [TinyASR](https://huggingface.co/TelegramMessenger/T
 - Хранение аудио встреч и диктовок включается отдельно. При отключённом хранении временная запись удаляется после обработки.
 - Папка данных — `~/Library/Application Support/Voxlet`. При публикации отчёта об ошибке не прикладывай личные записи и историю.
 
-## Сборка для Windows
-
-Понадобятся .NET Framework 4.8 и Rust с установленной цепочкой инструментов `stable-x86_64-pc-windows-gnu`. Запусти в PowerShell из корня репозитория.
-
-```powershell
-.\Windows\build.ps1
-.\Windows\build\Voxlet\Voxlet.exe
-```
-
-Для варианта Classic используй `.\Windows\Classic\build.ps1`. Результат появится в `Windows\Classic\build\Voxlet`.
-
-Исходники TinyASR в `Windows/tiny` поставляются с лицензией Apache 2.0. Обе платформы используют одну русскую модель и Silero VAD из `Assets`. Для сборки не требуется загружать модели.
-
-## Сборка и проверка на Mac
+## Сборка и проверка
 
 ### Windows x64
 
@@ -142,13 +135,12 @@ cd Voxlet
 ./build.sh
 bash Tests/mix.sh
 bash Tests/modifiers.sh
+bash Tests/updates.sh
 bash Tests/screens.sh
 open build/Voxlet.app
 ```
 
 Команда `./package.sh` создаёт DMG и файл SHA-256 в папке `build`. Для сборки используется готовый движок ARM64 из `Assets/run`. [Пересборка движка и настройка клавиш](docs/guide.md).
-
-Сценарий `Tests/screens.sh` запускает отдельное окно SwiftUI вне экрана с тестовыми записями. Статусы доступа и уровни звука имитируются. Снимки сохраняются в новой папке под `build`.
 
 ## Автор и компоненты
 

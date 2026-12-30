@@ -31,6 +31,7 @@ struct RecordButton: View {
   }
 }
 struct Main: View {
+  @ObservedObject private var updates = UpdateCenter.shared
   @ObservedObject var m: Model
   @State var query = ""
   @State var from = ""
@@ -64,6 +65,10 @@ struct Main: View {
             in: RoundedRectangle(cornerRadius: i < 4 ? 5 : 10))
         Text(titles[i]).fontWeight(.medium)
         Spacer()
+        if i == 6 && updates.available != nil {
+          Circle().fill(Color.accentColor).frame(width: 8, height: 8)
+            .accessibilityLabel("Доступно обновление")
+        }
       }.padding(.horizontal, 8).frame(height: 35).background(
         Color.primary.opacity(m.page == i ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 11)
       ).contentShape(Rectangle())
@@ -119,7 +124,7 @@ struct Main: View {
               case 4: helpPage
               case 5: settings
               default:
-                Text("Voxlet 1.2.4").font(.title2.bold())
+                UpdateCard()
                 Link(
                   "Автор Voxlet · @lilkirkuz в Telegram",
                   destination: URL(string: "https://t.me/lilkirkuz")!)
@@ -381,6 +386,7 @@ struct Main: View {
   var settings: some View {
     Group {
       AccessSettings()
+      UpdateCard()
       PillSettings(m: m)
       SourcePicker(m: m).block()
       Text("Управление").bold()
@@ -504,6 +510,7 @@ struct Detail: View {
   }
 }
 struct Tray: View {
+  @ObservedObject private var updates = UpdateCenter.shared
   @ObservedObject var m: Model
   @Environment(\.openWindow) var openWindow
   var body: some View {
@@ -518,6 +525,12 @@ struct Tray: View {
     }
     if let e = m.entries.first { Button("Скопировать последнюю запись") { copyText(e.text) } }
     Divider()
+    Button(updates.available == nil ? "Проверить обновления…" : "Доступно обновление…") {
+      m.page = 6
+      openWindow(id: "main")
+      NSApp.activate(ignoringOtherApps: true)
+      Task { await UpdateCenter.shared.check() }
+    }
     Button("Завершить Voxlet") { NSApp.terminate(nil) }
   }
 }
@@ -576,5 +589,10 @@ struct Tray: View {
 }
 
 final class Lifecycle: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Notification) {
+    if prefs.bool(forKey: "checkUpdatesOnLaunch") {
+      Task { await UpdateCenter.shared.check() }
+    }
+  }
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

@@ -16,5 +16,5 @@ sed -e 's/private var microphone = MicrophoneAccess.status/private var microphon
   func refresh(force: Bool = false) {}
 ' Permissions.swift > "$qa/Permissions.swift"
 grep -q 'appendingPathComponent("fixture")' "$qa/Engine.swift"
-swiftc -parse-as-library "$qa"/*.swift HUD.swift MeetingAudio.swift Meetings.swift Modifier.swift Shortcut.swift VoiceKey.swift Tests/Snapshots.swift -o "$qa/VisualTest"
+swiftc -parse-as-library "$qa"/*.swift HUD.swift MeetingAudio.swift Meetings.swift Modifier.swift Shortcut.swift VoiceKey.swift Updates.swift Tests/Snapshots.swift -o "$qa/VisualTest"
 "$qa/VisualTest" "$qa/screens"
