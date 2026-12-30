@@ -420,12 +420,12 @@ partial class Main{
    Wrap(body,"Речь обрабатывается на этом ПК. Историю можно отключить в настройках.",39,209,620);
  }
  void News(){
-   L(body,"Voxlet · Windows 0.4",23,11,500,26,18,true);
+   L(body,"Voxlet · Windows 0.5",23,11,500,26,18,true);
    L(body,"Автор Voxlet · @lilkirkuz в Telegram",23,52,420,20,13,false,"389AFF");
    Hit(body,23,50,242,24,()=>Process.Start("https://t.me/lilkirkuz"));
    Box(body,23,90,658+dx,116,card,16);
-   L(body,"Версия для Windows · 0.4",39,105,600,22,13,true);
-   Wrap(body,"Назначайте правый или левый Ctrl отдельно. Если речи нет, уведомление вверху экрана исчезнет само через три секунды.",39,142,610);
-   Btn(body,"Скачать обновления",23,225,200,()=>Process.Start("https://github.com/lilkirkuz/Voxlet#windows"),30);
+   L(body,"Версия для Windows · 0.5",39,105,600,22,13,true);
+   Wrap(body,"При запуске Voxlet проверяет новые версии на GitHub. Нажмите «Обновить», чтобы установить новую версию и перезапустить приложение.",39,142,610);
+   Btn(body,"Проверить обновления",23,225,200,()=>CheckUpdates(true),30);
  }
 }

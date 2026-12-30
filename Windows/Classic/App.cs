@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.4.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.5.0.0")]
 partial class Main{
  Window hud;
  Canvas pill;
@@ -49,7 +49,7 @@ partial class Main{
  }
  Main(){
    if(!testing&&File.Exists(file))using(var f=File.OpenRead(file))cfg=(Prefs)serializer.Deserialize(f);
-   Title="Voxlet · Windows 0.4";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+   Title="Voxlet · Windows 0.5";FontFamily=new FontFamily("Segoe UI");FontSize=13;
    WindowStartupLocation=WindowStartupLocation.CenterScreen;
    TextOptions.SetTextFormattingMode(frame,TextFormattingMode.Ideal);
    frame.Width=900;frame.Height=690;frame.ClipToBounds=true;
@@ -73,7 +73,7 @@ partial class Main{
    var e=Decode(Recorder.Wave(wav),true,"Проверка записи");sw.Stop();
    if(!e.Text.Contains("Сегодня хорошая погода")||!e.Timed.StartsWith("00:"))throw new Exception("ASR failed");
    Console.WriteLine("ASR "+sw.ElapsedMilliseconds+" ms "+e.Text+" | "+e.Timed);
-   CheckShortcutLogic();BeginPick();SetShortcut(163,0);if(picking||Shortcut!="Правый Ctrl")throw new Exception("Classic pick");BeginPick();SetShortcut(86,3);
+   TestUpdatePanel(folder);CheckShortcutLogic();BeginPick();SetShortcut(163,0);if(picking||Shortcut!="Правый Ctrl")throw new Exception("Classic pick");BeginPick();SetShortcut(86,3);
    TestNotice(Decode(new byte[64000],false,""),folder);
    cfg.Rules.Add(new Rule{From="вокслет",To="Voxlet"});cfg.Rules.Add(new Rule{From="тайни аср",To="TinyASR"});
    if(Transform("Вокслет",0)!="Voxlet"||Transform("Проверка.",1)!="проверка"||Transform("Раз. Два",2)!="• Раз\n• Два")throw new Exception("Rules");
@@ -86,7 +86,7 @@ partial class Main{
    if(longEntry.Timed.Split('\n').Length<3)throw new Exception("Timestamps");
    Accept(e);Accept(longEntry);
    var scales=new[]{100,125,150};
-   int shots=3;
+   int shots=4;
    var sizesToTest=new[]{new Size(780,520),new Size(900,690),new Size(1280,880)};
    foreach(var theme in new[]{2,1}){
      cfg.Theme=theme;
@@ -134,12 +134,14 @@ partial class Main{
  [STAThread] public static int Run(string[] args){
    testing=args.Length==3&&args[0]=="--test";
    try{
+     int result;
      using(var mutex=new Mutex(true,testing?Guid.NewGuid().ToString():@"Local\VoxletWindows03Compat")){
        if(!mutex.WaitOne(0)){MessageBox.Show("Voxlet уже запущен. Откройте его из области уведомлений.");return 1;}
        AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges",false);var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};var window=new Main();
        if(testing){window.Show();window.Test(args[1],args[2]);window.Close();return 0;}
-       return app.Run(window);
+       result=app.Run(window);
      }
+     return CompleteUpdate(result);
    }catch(Exception ex){if(testing)Console.Error.WriteLine(ex);else MessageBox.Show(ex.Message,"Voxlet");return 1;}
  }
 }

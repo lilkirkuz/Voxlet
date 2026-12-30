@@ -55,7 +55,7 @@ partial class Main{
      var folder=Path.GetFullPath(testArgs[2]);Directory.CreateDirectory(folder);
      var core=view.CoreWebView2;
      await Task.Delay(600);Console.WriteLine("Silent test, isolated state");
-     CheckShortcutLogic();
+     TestUpdatePanel(folder);shotCount++;CheckShortcutLogic();
      await Go(5);await Task.Delay(180);
      foreach(var key in new[]{"ControlRight","ControlLeft","KeyV","Escape"}){
        await core.ExecuteScriptAsync("document.querySelector('[data-op=hotkey]').click()");

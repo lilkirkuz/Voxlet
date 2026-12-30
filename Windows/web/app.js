@@ -53,9 +53,9 @@ function render(){
  let y=$('main').scrollTop;
  const active=document.activeElement,focusKey=active?.dataset.op,optionKey=active?.dataset.choose,navKey=active?.dataset.page,idx=active?.dataset.i;
  document.documentElement.classList.toggle('light',S.light);sidebar();
- let tools=S.page===0||S.page===2?btn('import','Импорт файла','upload'):S.page===1?'':S.page===6?btn('updates','Скачать обновления','external-link'):'';
+ let tools=S.page===0||S.page===2?btn('import','Импорт файла','upload'):S.page===1?'':S.page===6?btn('updates','Проверить обновления','external-link'):'';
  if((S.live||S.busy)&&S.page!==0&&S.page!==2)tools=btn('record',S.busy?'Распознаю…':'Остановить','square','primary');
- $('main').innerHTML=`<section><header><h1>${titles[S.page]}</h1>${tools}</header>${[()=>home(false),historyPage,()=>home(true),dictionary,help,settings,()=>article('Одна клавиша для диктовки','Назначьте левый или правый Ctrl, Shift или Alt. Когда клавиша назначена, окно закроется само.')+article('Уведомление о тишине','Если речь не обнаружена, сообщение появится вверху экрана и исчезнет через три секунды.')+article('Voxlet для Windows · 0.6','На основе Voxlet 1.2.3 от @lilkirkuz. Распознавание — TinyASR, определение речи — Silero VAD.')][S.page]()}</section>`;
+ $('main').innerHTML=`<section><header><h1>${titles[S.page]}</h1>${tools}</header>${[()=>home(false),historyPage,()=>home(true),dictionary,help,settings,()=>article('Обновление в один клик','При запуске Voxlet проверяет новые версии на GitHub. Нажмите «Обновить», чтобы установить новую версию и перезапустить программу.')+article('Уведомление о тишине','Если речь не обнаружена, сообщение появится вверху экрана и исчезнет через три секунды.')+article('Voxlet для Windows · 0.7','На основе Voxlet 1.2.3 от @lilkirkuz. Распознавание — TinyASR, определение речи — Silero VAD.')][S.page]()}</section>`;
  $('main').scrollTop=y;
  for(const t of document.querySelectorAll('select'))t.setAttribute('aria-label',t.closest('.option')?.querySelector('h3')?.textContent||'Параметр');
  for(const t of document.querySelectorAll('input,textarea'))t.setAttribute('aria-label',t.placeholder||'Текст диктовки');

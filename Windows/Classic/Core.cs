@@ -158,14 +158,15 @@ partial class Main:Window {
      menu.MenuItems.Add("Записать / остановить",delegate{Toggle();});
      menu.MenuItems.Add("Завершить Voxlet",delegate{Close();});tray.ContextMenu=menu;
      if(cfg.Background)Hide();
+     StartUpdates();
    }
    Draw();
  }
  protected override void OnClosing(System.ComponentModel.CancelEventArgs e){
    if(testing){CloseHud();base.OnClosing(e);return;}
-   if(busy){e.Cancel=true;return;}
+   if(busy||downloading){e.Cancel=true;return;}
    if(mic!=null && MessageBox.Show("Отменить запись и выйти?","Voxlet",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
    timer.Stop();CloseHud();if(mic!=null)mic.Dispose();if(tray!=null)tray.Dispose();
-   Unbind();base.OnClosing(e);
+   exiting=true;Unbind();base.OnClosing(e);
  }
 }

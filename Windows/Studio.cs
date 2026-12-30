@@ -83,7 +83,7 @@ partial class Main{
    int i=c.i;Entry e=i>=0&&i<entries.Count?entries[i]:null;
    switch(c.op){
      case "ready":if(ready)return;ready=true;Draw();if(testing)TestStudio();return;
-     case "updates":Process.Start("https://github.com/lilkirkuz/Voxlet#windows");return;
+     case "updates":CheckUpdates(true);return;
      case "min":WindowState=WindowState.Minimized;return;
      case "max":WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;return;
      case "close":Close();return;

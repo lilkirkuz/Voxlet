@@ -2,15 +2,15 @@
 #ifdef Classic
   #define Title "Voxlet Classic"
   #define Id "Voxlet.Classic"
-  #define Ver "0.4"
+  #define Ver "0.5"
   #define Lock "Local\VoxletWindows03Compat"
-  #define FileBase "Voxlet-Classic-0.4-Windows-x64-Setup"
+  #define FileBase "Voxlet-Classic-0.5-Windows-x64-Setup"
 #else
   #define Title "Voxlet"
   #define Id "Voxlet.Studio"
-  #define Ver "0.6"
+  #define Ver "0.7"
   #define Lock "Local\VoxletWindows05"
-  #define FileBase "Voxlet-0.6-Windows-x64-Setup"
+  #define FileBase "Voxlet-0.7-Windows-x64-Setup"
 #endif
 [Setup]
 AppId={#Id}
@@ -25,6 +25,7 @@ AppUpdatesURL={#Site}/#windows
 AppMutex=Local\Voxlet.Test.{#Id}
 #else
 AppMutex={#Lock}
+CreateUninstallRegKey=not PortableUpdate
 UsePreviousAppDir=yes
 UsePreviousTasks=yes
 #endif
@@ -37,6 +38,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
+Uninstallable=not PortableUpdate
 UninstallDisplayIcon={app}\Voxlet.exe
 UninstallDisplayName={#Title} {#Ver}
 CloseApplications=no
@@ -66,17 +68,30 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 
 [Icons]
 #ifdef Isolated
-Name: "{app}\TestMenu\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"
-Name: "{app}\TestDesktop\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{app}\TestMenu\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Check: not PortableUpdate
+Name: "{app}\TestDesktop\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Tasks: desktopicon; Check: not PortableUpdate
 #else
-Name: "{userprograms}\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{userprograms}\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Check: not PortableUpdate
+Name: "{userdesktop}\{#Title}"; Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Tasks: desktopicon; Check: not PortableUpdate
 #endif
 
 [Run]
 Filename: "{app}\Voxlet.exe"; Description: "Запустить {#Title}"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent
 
+#ifndef Isolated
+Filename: "{app}\Voxlet.exe"; WorkingDir: "{app}"; Flags: nowait; Check: AutoUpdate
+#endif
+
 [Code]
+function AutoUpdate(): Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:VOXLETUPDATE|0}') = '1');
+end;
+
+function PortableUpdate(): Boolean;
+begin
+  Result := AutoUpdate and (ExpandConstant('{param:VOXLETPORTABLE|0}') = '1');
+end;
 #ifndef Classic
 function HasRuntime(Root: Integer): Boolean;
 var
@@ -116,6 +131,11 @@ var
 begin
   Existing := AddBackslash(WizardDirValue) + 'Voxlet.exe';
   Updating := GetVersionNumbersString(Existing, Previous);
+  if AutoUpdate then begin
+    Log('Voxlet one-click update. Portable=' + IntToStr(Ord(PortableUpdate())));
+    if not Updating then
+      RaiseException('Не удалось найти предыдущую версию Voxlet в выбранной папке.');
+  end;
   if Updating then begin
     Log('Voxlet upgrade: ' + Previous + ' -> {#Ver}');
     WizardForm.WelcomeLabel1.Caption := 'Обновление {#Title}';

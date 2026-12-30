@@ -25,7 +25,7 @@ try {
     if ($LASTEXITCODE) { throw 'Cargo failed' }
     Copy-Item -LiteralPath build\cargo\release\voxlet-asr.exe -Destination "$out\bin" -Force
     $fx = "$env:windir\Microsoft.NET\Framework64\v4.0.30319"
-    & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /win32manifest:dpi.manifest /win32icon:Voxlet.ico /optimize+ "/out:$out\Voxlet.exe" "/lib:$fx\WPF" /r:PresentationCore.dll,PresentationFramework.dll,WindowsBase.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll /r:lib\NAudio.dll,lib\Microsoft.Web.WebView2.Core.dll,lib\Microsoft.Web.WebView2.Wpf.dll,System.Web.Extensions.dll App.cs UI.cs Audio.cs HudNotice.cs Shortcuts.cs Core.cs Studio.cs Media.cs Tests.cs
+    & "$fx\csc.exe" /nologo /r:System.Runtime.Serialization.dll /target:winexe /platform:x64 /win32manifest:dpi.manifest /win32icon:Voxlet.ico /optimize+ "/out:$out\Voxlet.exe" "/lib:$fx\WPF" /r:PresentationCore.dll,PresentationFramework.dll,WindowsBase.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll /r:lib\NAudio.dll,lib\Microsoft.Web.WebView2.Core.dll,lib\Microsoft.Web.WebView2.Wpf.dll,System.Web.Extensions.dll App.cs UI.cs Audio.cs Releases.cs Updates.cs HudNotice.cs Shortcuts.cs Core.cs Studio.cs Media.cs Tests.cs
     if ($LASTEXITCODE) { throw 'C# failed' }
     Write-Host "Built $out\Voxlet.exe"
 } finally { Pop-Location }

@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.6.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.6.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.7.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.0.0")]
 partial class Main{
  Window hud;
  Canvas pill;
@@ -57,12 +57,14 @@ partial class Main{
 
    testing=args.Length==3&&args[0]=="--test";
    try{
+     int result;
      using(var mutex=new Mutex(true,testing?Guid.NewGuid().ToString():@"Local\VoxletWindows05")){
        if(!mutex.WaitOne(0)){MessageBox.Show("Voxlet уже запущен. Откройте его из области уведомлений.");return 1;}
        AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges",false);var app=new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};var window=new Main();
        if(testing){window.testArgs=args;window.WindowStartupLocation=WindowStartupLocation.Manual;window.Left=-12000;window.Top=-12000;window.ShowActivated=false;window.ShowInTaskbar=false;}
-       return app.Run(window);
+       result=app.Run(window);
      }
+     return CompleteUpdate(result);
    }catch(Exception ex){if(testing)Console.Error.WriteLine(ex);else MessageBox.Show(ex.Message,"Voxlet");return 1;}
  }
 }
