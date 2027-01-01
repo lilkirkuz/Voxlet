@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.5.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.6.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.6.0.0")]
 partial class Main{
  Window hud;
  Canvas pill;
@@ -49,7 +49,7 @@ partial class Main{
  }
  Main(){
    if(!testing&&File.Exists(file))using(var f=File.OpenRead(file))cfg=(Prefs)serializer.Deserialize(f);
-   Title="Voxlet · Windows 0.5";FontFamily=new FontFamily("Segoe UI");FontSize=13;
+   Title="Voxlet · Windows 0.6";FontFamily=new FontFamily("Segoe UI");FontSize=13;
    WindowStartupLocation=WindowStartupLocation.CenterScreen;
    TextOptions.SetTextFormattingMode(frame,TextFormattingMode.Ideal);
    frame.Width=900;frame.Height=690;frame.ClipToBounds=true;

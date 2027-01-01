@@ -101,6 +101,34 @@ internal static class Releases {
      return locked;
    }catch{locked.Dispose();File.Delete(file);throw;}
  }
+ internal static string Diagnosis(Exception error){
+   var web=error as WebException;
+   if(web!=null){
+     var response=web.Response as HttpWebResponse;
+     if(response!=null){
+       int code=(int)response.StatusCode;
+       if(code==429||(code==403&&response.Headers["X-RateLimit-Remaining"]=="0"))
+         return "Лимит запросов GitHub исчерпан. Повторите позже.";
+       if(code==407)return "Прокси требует входа (HTTP 407).";
+       return "GitHub вернул HTTP "+code+". Повторите позже.";
+     }
+     switch(web.Status){
+       case WebExceptionStatus.TrustFailure:
+       case WebExceptionStatus.SecureChannelFailure:
+         return "Ошибка TLS. Проверьте дату, сертификаты Windows и файл Voxlet.exe.config.";
+       case WebExceptionStatus.Timeout:return "GitHub не ответил вовремя. Повторите позже.";
+       case WebExceptionStatus.NameResolutionFailure:return "DNS не нашёл адрес GitHub.";
+       case WebExceptionStatus.ProxyNameResolutionFailure:return "DNS не нашёл адрес прокси.";
+       default:return "Ошибка сети: "+web.Status+".";
+     }
+   }
+   if(error is InvalidDataException)
+     return error.Message=="SHA-256"?"Контрольная сумма или размер не совпали. Установка отменена.":"Получены недопустимые данные обновления.";
+   if(error is SerializationException)return "Не удалось прочитать список версий GitHub.";
+   if(error is UnauthorizedAccessException)return "Нет доступа к временной папке Windows.";
+   if(error is IOException)return "Не удалось прочитать или записать данные обновления.";
+   return "Ошибка обновления: "+error.GetType().Name+".";
+ }
  internal static void Test(){
    string tag="windows-v9.1",name=Prefix+"9.1-Windows-x64-Setup.exe";
    var a=new Asset{name=name,state="uploaded",size=3,browser_download_url=Assets+tag+"/"+name,digest="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"};
@@ -116,6 +144,14 @@ internal static class Releases {
    a.name=(Prefix=="Voxlet-"?"Voxlet-Classic-":"Voxlet-")+"9.1-Windows-x64-Setup.exe";
    a.browser_download_url=Assets+tag+"/"+a.name;
    if(Select(items,old)!=null)throw new Exception("Edition");
+   if(ServicePointManager.SecurityProtocol!=(SecurityProtocolType)0&&
+      (ServicePointManager.SecurityProtocol&SecurityProtocolType.Tls12)==0)throw new Exception("Legacy TLS defaults");
+   if(!Diagnosis(new WebException("private",WebExceptionStatus.SecureChannelFailure)).Contains("TLS")||
+      !Diagnosis(new WebException("private",WebExceptionStatus.NameResolutionFailure)).Contains("DNS")||
+      !Diagnosis(new InvalidDataException("SHA-256")).Contains("сумма")||
+      Diagnosis(new Exception("private")).Contains("private"))throw new Exception("Update diagnostics");
+   a.name=Prefix+"9.1-Windows-arm64-Setup.exe";a.browser_download_url=Assets+tag+"/"+a.name;
+   if(Select(items,old)!=null)throw new Exception("Architecture");
    Console.WriteLine("PASS stable Windows update selection, version, edition, URL and digest");
  }
 }

@@ -11,8 +11,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Runtime.InteropServices;
 
-[assembly:System.Reflection.AssemblyVersion("0.7.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.7.0.0")]
+[assembly:System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.8.0.0")]
 partial class Main{
  Window hud;
  Canvas pill;

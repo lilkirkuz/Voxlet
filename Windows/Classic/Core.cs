@@ -145,6 +145,11 @@ partial class Main:Window {
    if(msg==0x312){handled=true;Toggle(false,true,w.ToInt32()==2?116:cfg.Key);}
    return IntPtr.Zero;
  }
+ bool exitRequested,sessionEnding;
+ void RequestExit(){
+   exitRequested=true;
+   try{Close();}finally{exitRequested=false;}
+ }
  void Reveal(){Show();WindowState=WindowState.Normal;Activate();}
  void Setup(){
    if(testing){bound=true;Draw();return;}
@@ -156,7 +161,8 @@ partial class Main:Window {
      var menu=new System.Windows.Forms.ContextMenu();
      menu.MenuItems.Add("Открыть Voxlet",delegate{Reveal();});
      menu.MenuItems.Add("Записать / остановить",delegate{Toggle();});
-     menu.MenuItems.Add("Завершить Voxlet",delegate{Close();});tray.ContextMenu=menu;
+     menu.MenuItems.Add("Завершить Voxlet",delegate{RequestExit();});tray.ContextMenu=menu;
+     Application.Current.SessionEnding+=delegate{sessionEnding=true;};
      if(cfg.Background)Hide();
      StartUpdates();
    }
@@ -164,8 +170,9 @@ partial class Main:Window {
  }
  protected override void OnClosing(System.ComponentModel.CancelEventArgs e){
    if(testing){CloseHud();base.OnClosing(e);return;}
-   if(busy||downloading){e.Cancel=true;return;}
-   if(mic!=null && MessageBox.Show("Отменить запись и выйти?","Voxlet",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
+   if(!exitRequested&&!sessionEnding&&tray!=null){e.Cancel=true;Hide();return;}
+   if(!sessionEnding&&(busy||downloading)){e.Cancel=true;return;}
+   if(!sessionEnding && mic!=null && MessageBox.Show("Отменить запись и выйти?","Voxlet",MessageBoxButton.YesNo)!=MessageBoxResult.Yes){e.Cancel=true;return;}
    timer.Stop();CloseHud();if(mic!=null)mic.Dispose();if(tray!=null)tray.Dispose();
    exiting=true;Unbind();base.OnClosing(e);
  }

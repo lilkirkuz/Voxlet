@@ -53,7 +53,7 @@ partial class Main{
        };
        core.NavigationCompleted+=(s,e)=>{if(!e.IsSuccess)Fail(new Exception(e.WebErrorStatus.ToString()));};
        Setup();core.Navigate(origin);
-     }catch(Exception ex){Fail(ex);if(!testing)Close();}
+     }catch(Exception ex){Fail(ex);if(!testing)RequestExit();}
    };
  }
  void Fail(Exception ex){

@@ -7,7 +7,7 @@ New-Item -Type Directory -Force $output | Out-Null
 $base=@('Voxlet.exe','Voxlet.exe.config','README.txt','TinyASR-LICENSE.txt','bin\voxlet-asr.exe','Assets\ru.tzf','Assets\vad.onnx','Assets\LICENSE','Assets\Silero-LICENSE.txt')
 $extra=@('Feather-LICENSE.txt','Lucide-LICENSE.txt','Manrope-OFL.txt','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','NAudio-LICENSE.txt','NAudio.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt','WebView2Loader.dll','web\app.js','web\index.html','web\lucide.min.js','web\manrope.ttf','web\style.css')
 foreach($classic in @($false,$true)){
-    $name=if($classic){'Voxlet-Classic-0.5-Windows-x64'}else{'Voxlet-0.7-Windows-x64'}
+    $name=if($classic){'Voxlet-Classic-0.6-Windows-x64'}else{'Voxlet-0.8-Windows-x64'}
     $root=if($Packages){Join-Path $Packages $name}elseif($classic){Join-Path $windows 'Classic\build\Voxlet'}else{Join-Path $windows 'build\Voxlet'}
     $root=(Resolve-Path -LiteralPath $root).Path
     $paths=$base

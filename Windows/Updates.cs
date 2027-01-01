@@ -35,8 +35,8 @@ partial class Main {
      offered=release;
      if(release!=null)OfferUpdate();
      else if(manual)UpdatePanel("Установлена актуальная версия",Releases.Product+" "+installed.ToString(2),null,null);
-   }catch{
-     if(manual&&!exiting)UpdatePanel("Не удалось проверить обновления","Проверьте подключение к GitHub.","Повторить",()=>CheckUpdates(true));
+   }catch(Exception error){
+     if(manual&&!exiting)UpdatePanel("Не удалось проверить обновления",Releases.Diagnosis(error),"Повторить",()=>CheckUpdates(true));
    }finally{checking=false;}
  }
  void OfferUpdate(){
@@ -94,10 +94,10 @@ partial class Main {
        downloading=false;OfferUpdate();return;
      }
      pendingInstaller=installer;
-     downloading=false;Close();
-   }catch{
+     downloading=false;RequestExit();
+   }catch(Exception error){
      downloading=false;
-     if(!exiting)UpdatePanel("Обновление не установлено","Не удалось скачать или проверить файл. Текущая версия сохранена.","Повторить",InstallUpdate);
+     if(!exiting)UpdatePanel("Обновление не установлено",Releases.Diagnosis(error),"Повторить",InstallUpdate);
    }
  }
  static int CompleteUpdate(int result){

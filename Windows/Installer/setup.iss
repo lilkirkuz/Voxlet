@@ -2,15 +2,15 @@
 #ifdef Classic
   #define Title "Voxlet Classic"
   #define Id "Voxlet.Classic"
-  #define Ver "0.5"
+  #define Ver "0.6"
   #define Lock "Local\VoxletWindows03Compat"
-  #define FileBase "Voxlet-Classic-0.5-Windows-x64-Setup"
+  #define FileBase "Voxlet-Classic-0.6-Windows-x64-Setup"
 #else
   #define Title "Voxlet"
   #define Id "Voxlet.Studio"
-  #define Ver "0.7"
+  #define Ver "0.8"
   #define Lock "Local\VoxletWindows05"
-  #define FileBase "Voxlet-0.7-Windows-x64-Setup"
+  #define FileBase "Voxlet-0.8-Windows-x64-Setup"
 #endif
 [Setup]
 AppId={#Id}
