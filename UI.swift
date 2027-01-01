@@ -385,6 +385,14 @@ struct Main: View {
   }
   var settings: some View {
     Group {
+      VStack(alignment: .leading, spacing: 7) {
+        Toggle("Автоматически вставлять текст в активное поле", isOn: Binding(
+          get: { !copyOnly }, set: { copyOnly = !$0 }
+        )).toggleStyle(.checkbox)
+        Text(
+          "Для автовставки по горячей клавише нужен «Универсальный доступ». Если поле сменилось, недоступно или автовставка выключена, текст копируется в буфер (⌘V)."
+        ).font(.callout).foregroundStyle(.secondary)
+      }.block()
       AccessSettings()
       UpdateCard()
       PillSettings(m: m)
@@ -411,16 +419,6 @@ struct Main: View {
             Spacer()
           }
         }
-
-        Toggle(isOn: $copyOnly) {
-          HStack {
-            Text("Только копировать вместо автовставки")
-            Spacer()
-          }
-        }
-        Text(
-          "Для вставки разреши Voxlet управлять компьютером в разделе «Универсальный доступ». Если приложение не поддерживает вставку, нажми ⌘V."
-        ).foregroundStyle(.secondary)
       }.toggleStyle(.switch).block()
       VStack(alignment: .leading, spacing: 12) {
         Toggle(isOn: $privacy) {
@@ -456,6 +454,7 @@ struct Main: View {
       Text(
         "Крестик отменяет запись. Квадрат завершает её и запускает распознавание. Внутри Voxlet результат появится на главной странице."
       )
+      Text("Закрывай главное окно крестиком или ⌘W: Voxlet останется в строке меню и продолжит слушать горячие клавиши. Для полного выхода выбери «Выйти из Voxlet» или ⌘Q.")
       Text("Нажми на текст в истории, чтобы открыть его целиком или экспортировать с таймкодами.")
       Text("Слова и записи обрабатываются на этом Mac. Историю можно отключить в настройках.")
     }.block()
@@ -512,12 +511,10 @@ struct Detail: View {
 struct Tray: View {
   @ObservedObject private var updates = UpdateCenter.shared
   @ObservedObject var m: Model
-  @Environment(\.openWindow) var openWindow
+  let openMain: () -> Void
+  let quit: () -> Void
   var body: some View {
-    Button("Открыть Voxlet") {
-      openWindow(id: "main")
-      NSApp.activate(ignoringOtherApps: true)
-    }
+    Button("Открыть Voxlet", action: openMain)
     Button(m.recording ? "Остановить" : "Записать") { m.toggle(external: true) }.disabled(m.busy)
     if m.voiceEnabled {
       Button("Вернуть F5 диктовке Apple") { m.configureVoice(false) }.disabled(
@@ -527,15 +524,14 @@ struct Tray: View {
     Divider()
     Button(updates.available == nil ? "Проверить обновления…" : "Доступно обновление…") {
       m.page = 6
-      openWindow(id: "main")
-      NSApp.activate(ignoringOtherApps: true)
+      openMain()
       Task { await UpdateCenter.shared.check() }
     }
-    Button("Завершить Voxlet") { NSApp.terminate(nil) }
+    Button("Выйти из Voxlet · ⌘Q", action: quit)
   }
 }
 @main struct Voxlet: App {
-  @StateObject var m = Model()
+  @StateObject var m = Lifecycle.model
   @NSApplicationDelegateAdaptor(Lifecycle.self) var life
   init() {
     let args = CommandLine.arguments
@@ -568,31 +564,160 @@ struct Tray: View {
     }
   }
   var body: some Scene {
-    Window("Voxlet", id: "main") {
-      Main(m: m).onReceive(
-        NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
-      ) { _ in m.stop(true) }
-    }.windowStyle(.hiddenTitleBar).defaultSize(width: 900, height: 720)
-      .commands {
-        CommandGroup(replacing: .appSettings) {
-          Button("Настройки…") { m.page = 5 }.keyboardShortcut(",")
-        }
-      }
-      .restorationBehavior(.disabled)
-      .defaultLaunchBehavior(
-        prefs.bool(forKey: "background") || CommandLine.arguments.contains("--background")
-          ? .suppressed : .presented)
     MenuBarExtra("Voxlet", systemImage: m.recording ? "record.circle.fill" : "waveform") {
-      Tray(m: m)
+      Tray(m: m, openMain: { life.openMainWindow() }, quit: { life.requestQuit() })
     }
   }
 }
 
-final class Lifecycle: NSObject, NSApplicationDelegate {
+// There is one window and one model for the entire process. Closing the window
+// hides it, rather than disposing of its SwiftUI content, hotkeys or recordings.
+final class Lifecycle: NSObject, NSApplicationDelegate, NSWindowDelegate {
+  static let model = Model()
+  private var mainWindow: NSWindow?
+  private var wantsBackground: Bool {
+    prefs.bool(forKey: "background") || CommandLine.arguments.contains("--background")
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
+    // Install menu shortcuts after SwiftUI has initialized the menu bar extra.
+    DispatchQueue.main.async {
+      self.installMenus()
+      if self.wantsBackground { self.hideMainWindow() } else { self.openMainWindow() }
+    }
     if prefs.bool(forKey: "checkUpdatesOnLaunch") {
       Task { await UpdateCenter.shared.check() }
     }
   }
+
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    openMainWindow()
+    return false
+  }
+
+  private func ensureMainWindow() -> NSWindow {
+    if let mainWindow { return mainWindow }
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 900, height: 720),
+      styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+      backing: .buffered, defer: false)
+    window.title = "Voxlet"
+    window.titleVisibility = .hidden
+    window.titlebarAppearsTransparent = true
+    window.isMovableByWindowBackground = true
+    window.isReleasedWhenClosed = false
+    window.contentMinSize = NSSize(width: 855, height: 580)
+    window.contentViewController = NSHostingController(rootView: Main(m: Self.model))
+    window.delegate = self
+    window.center()
+    mainWindow = window
+    return window
+  }
+
+  @objc func openMainWindow() {
+    NSApp.setActivationPolicy(.regular)
+    let window = ensureMainWindow()
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  @objc func hideMainWindow() {
+    mainWindow?.orderOut(nil)
+    NSApp.setActivationPolicy(.accessory)
+  }
+
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    if sender === mainWindow { hideMainWindow(); return false }
+    return true
+  }
+
+  @objc private func closeCurrentWindow() {
+    if let key = NSApp.keyWindow, key !== mainWindow { key.performClose(nil) }
+    else { hideMainWindow() }
+  }
+
+  @objc private func openSettings() {
+    Self.model.page = 5
+    openMainWindow()
+  }
+
+  @objc private func navigate(_ sender: NSMenuItem) {
+    Self.model.page = sender.tag
+    openMainWindow()
+  }
+
+  @objc private func openAudio() {
+    let m = Self.model
+    guard !m.waiting && !m.busy && !m.recording else { return }
+    m.file(m.page == 2)
+  }
+
+  // Confirm only our explicit Quit commands. OS logout/shutdown remains able
+  // to terminate the process normally without an application blocking dialog.
+  @objc func requestQuit() {
+    let m = Self.model
+    if m.recording || m.busy || m.waiting {
+      let wasBackground = NSApp.activationPolicy() == .accessory
+      NSApp.setActivationPolicy(.regular)
+      NSApp.activate(ignoringOtherApps: true)
+      let warning = NSAlert()
+      warning.messageText = "Завершить Voxlet?"
+      warning.informativeText = "Запись или распознавание ещё не завершены. При выходе результат может не сохраниться."
+      warning.alertStyle = .warning
+      warning.addButton(withTitle: "Продолжить работу")
+      warning.addButton(withTitle: "Выйти")
+      warning.buttons[1].keyEquivalent = ""
+      guard warning.runModal() == .alertSecondButtonReturn else {
+        if wasBackground { NSApp.setActivationPolicy(.accessory) }
+        return
+      }
+    }
+    NSApp.terminate(nil)
+  }
+
+  func applicationWillTerminate(_ notification: Notification) {
+    Self.model.stop(true)
+  }
+
+  func installMenus() {
+    let main = NSMenu()
+    let app = NSMenu()
+    let file = NSMenu(title: "Файл")
+    let edit = NSMenu(title: "Правка")
+    let view = NSMenu(title: "Вид")
+    func add(_ menu: NSMenu, _ title: String, _ key: String,
+             _ action: Selector, target: AnyObject? = nil, tag: Int = 0) {
+      let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+      item.target = target
+      item.tag = tag
+      menu.addItem(item)
+    }
+    for menu in [app, file, edit, view] {
+      let container = NSMenuItem()
+      container.submenu = menu
+      main.addItem(container)
+    }
+    add(app, "Настройки…", ",", #selector(openSettings), target: self)
+    app.addItem(.separator())
+    add(app, "Скрыть Voxlet", "h", #selector(NSApplication.hide(_:)), target: NSApp)
+    add(app, "Выйти из Voxlet", "q", #selector(requestQuit), target: self)
+    add(file, "Открыть Voxlet", "", #selector(openMainWindow), target: self)
+    add(file, "Открыть аудио или видео…", "o", #selector(openAudio), target: self)
+    add(file, "Закрыть окно", "w", #selector(closeCurrentWindow), target: self)
+    add(edit, "Отменить", "z", Selector(("undo:")))
+    let redo = NSMenuItem(title: "Повторить", action: Selector(("redo:")), keyEquivalent: "Z")
+    redo.keyEquivalentModifierMask = [.command, .shift]
+    edit.addItem(redo)
+    add(edit, "Вырезать", "x", #selector(NSText.cut(_:)))
+    add(edit, "Копировать", "c", #selector(NSText.copy(_:)))
+    add(edit, "Вставить", "v", #selector(NSText.paste(_:)))
+    add(edit, "Выделить всё", "a", #selector(NSText.selectAll(_:)))
+    for i in titles.indices {
+      add(view, titles[i], String(i + 1), #selector(navigate(_:)), target: self, tag: i)
+    }
+    NSApp.mainMenu = main
+  }
 }

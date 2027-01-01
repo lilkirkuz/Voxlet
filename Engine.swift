@@ -106,22 +106,111 @@ func decode(_ url: URL) throws -> ([Word], Double) {
   }
   return (words, Double(count) / 32000)
 }
-func copyText(_ s: String) {
-  let p = NSPasteboard.general
-  p.clearContents()
-  p.setString(s, forType: .string)
+@discardableResult
+func copyText(_ s: String, to board: NSPasteboard = .general) -> Bool {
+  board.clearContents()
+  return board.setString(s, forType: .string)
 }
-func pasteText(_ s: String, _ target: pid_t) -> Bool {
-  guard AXIsProcessTrusted(), NSWorkspace.shared.frontmostApplication?.processIdentifier == target
-  else { return false }
-  var obj: CFTypeRef?
-  guard
-    AXUIElementCopyAttributeValue(
-      AXUIElementCreateApplication(target), kAXFocusedUIElementAttribute as CFString, &obj)
-      == .success, let element = obj
-  else { return false }
-  return AXUIElementSetAttributeValue(
-    element as! AXUIElement, kAXSelectedTextAttribute as CFString, s as CFString) == .success
+
+// Snapshot the exact control at key-down, never a window title or its text.
+// No global Cmd-V: a change of focus must never redirect a transcript.
+struct DictationDestination {
+  enum Result { case inserted, unconfirmed, noPermission, changed, unavailable, copyOnly }
+  let insert: (String) -> Result
+  static let copyOnly = Self { _ in .copyOnly }
+  static let unavailable = Self { _ in .unavailable }
+
+  static func permits(role: String?, subrole: String?, secure: Bool) -> Bool {
+    guard !secure, subrole != "AXSecureTextField" else { return false }
+    return role == "AXTextArea" || role == "AXTextField" || role == "AXComboBox"
+  }
+
+  private static func focused(_ pid: pid_t) -> AXUIElement? {
+    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+      AXIsProcessTrusted(), !IsSecureEventInputEnabled()
+    else { return nil }
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 0.3)
+    var obj: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(app, kAXFocusedUIElementAttribute as CFString, &obj)
+      == .success, let obj, CFGetTypeID(obj) == AXUIElementGetTypeID()
+    else { return nil }
+    let field = obj as! AXUIElement
+    AXUIElementSetMessagingTimeout(field, 0.3)
+    var owner: pid_t = 0
+    var role: CFTypeRef?, subrole: CFTypeRef?
+    guard AXUIElementGetPid(field, &owner) == .success, owner == pid,
+      AXUIElementCopyAttributeValue(field, kAXRoleAttribute as CFString, &role) == .success
+    else { return nil }
+    let status = AXUIElementCopyAttributeValue(field, kAXSubroleAttribute as CFString, &subrole)
+    guard status == .success || status == .attributeUnsupported || status == .noValue,
+      permits(role: role as? String, subrole: subrole as? String, secure: IsSecureEventInputEnabled())
+    else { return nil }
+    return field
+  }
+
+  // Check metadata, never read the user's field value or the selected text.
+  struct Selection {
+    let range: CFRange
+    let count: Int?
+
+    static func read(_ field: AXUIElement) -> Self? {
+      var value: CFTypeRef?, size: CFTypeRef?
+      var range = CFRange()
+      guard AXUIElementCopyAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, &value)
+        == .success, let value, CFGetTypeID(value) == AXValueGetTypeID(),
+        AXValueGetValue(value as! AXValue, .cfRange, &range),
+        range.location >= 0, range.length >= 0
+      else { return nil }
+      AXUIElementCopyAttributeValue(field, kAXNumberOfCharactersAttribute as CFString, &size)
+      return Self(range: range, count: (size as? NSNumber)?.intValue)
+    }
+
+    func confirms(_ text: String, after: Self?) -> Bool {
+      guard let after, after.range.length == 0,
+        after.range.location - range.location == text.utf16.count else { return false }
+      if let count, let next = after.count, count >= 0, next >= 0 {
+        return next - count == text.utf16.count - range.length
+      }
+      return true
+    }
+  }
+
+  static func capture() -> Self {
+    guard !prefs.bool(forKey: "copyOnly") else { return .copyOnly }
+    guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, pid != getpid()
+    else { return .unavailable }
+    guard AXIsProcessTrusted() else { return Self { _ in .noPermission } }
+    guard let field = focused(pid) else { return .unavailable }
+    return Self { text in
+      guard AXIsProcessTrusted() else { return .noPermission }
+      guard let current = focused(pid), CFEqual(field, current),
+        NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+        !IsSecureEventInputEnabled()
+      else { return .changed }
+      guard let before = Selection.read(field) else { return .unavailable }
+      guard let active = focused(pid), CFEqual(active, field) else { return .changed }
+      guard AXUIElementSetAttributeValue(
+        field, kAXSelectedTextAttribute as CFString, text as CFString
+      ) == .success else { return .unavailable }
+      return before.confirms(text, after: Selection.read(field)) ? .inserted : .unconfirmed
+    }
+  }
+
+  func deliver(_ text: String, copy: (String) -> Bool = { copyText($0) }) -> (delivered: Bool, notice: String) {
+    let result: Result = prefs.bool(forKey: "copyOnly") ? .copyOnly : insert(text)
+    if case .inserted = result { return (true, "Текст вставлен") }
+    guard copy(text) else {
+      return (false, "Не удалось скопировать. Текст на главной странице Voxlet.")
+    }
+    switch result {
+    case .inserted, .unconfirmed: return (true, "Вставка не подтверждена. Текст скопирован · ⌘V")
+    case .noPermission: return (true, "Скопировано · ⌘V. Для автовставки разреши «Универсальный доступ» для Voxlet.")
+    case .changed: return (true, "Поле изменилось. Текст скопирован · ⌘V")
+    case .unavailable: return (true, "Не удалось вставить в поле. Текст скопирован · ⌘V")
+    case .copyOnly: return (true, "Текст скопирован · ⌘V")
+    }
+  }
 }
 final class Hotkey {
   var side: SideListener?
@@ -218,7 +307,7 @@ final class Model: ObservableObject {
   }
   @Published var playing: UUID?
   var player: AVAudioPlayer?
-  var rec: AVAudioRecorder?, timer: Timer?, hud: NSPanel?, target: pid_t?, meeting = false,
+  var rec: AVAudioRecorder?, timer: Timer?, hud: NSPanel?, target: DictationDestination?, meeting = false,
     held = false
   let hot = Hotkey()
   let voice = VoiceKey()
@@ -256,8 +345,7 @@ final class Model: ObservableObject {
       stop()
       return
     }
-    let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-    target = external && front != getpid() ? front : nil
+    target = external && !asMeeting ? .capture() : nil
     meeting = asMeeting
     waiting = true
     let selected = MeetingSource.selected
@@ -320,6 +408,7 @@ final class Model: ObservableObject {
     }
     meters = [0, 0]
     guard let r = rec else { return }
+    defer { target = nil }
     timer?.invalidate()
     timer = nil
     rec = nil
@@ -340,7 +429,7 @@ final class Model: ObservableObject {
       if !self.busy && !self.recording && !self.preview && self.info == s { self.hideHUD() }
     }
   }
-  func process(_ url: URL, meeting: Bool, temporary: Bool = false, destination: pid_t? = nil) {
+  func process(_ url: URL, meeting: Bool, temporary: Bool = false, destination: DictationDestination? = nil) {
     if preview { endDemo() }
     guard !busy && !recording && !waiting else { return }
     busy = true
@@ -355,8 +444,10 @@ final class Model: ObservableObject {
         self.busy = false
         do {
           let (words, duration) = try result.get()
-          let text = transform(words.map { $0.text }.joined(separator: " "), rules, style)
-          guard !text.isEmpty else { throw Failure("Речь не обнаружена") }
+          let raw = words.map { $0.text }.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !raw.isEmpty else { throw Failure("Речь не обнаружена. Проверь микрофон и повтори диктовку.") }
+          let text = transform(raw, rules, style).trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !text.isEmpty else { throw Failure("Текст пуст. Проверь правила замены в словаре.") }
           let e = Entry(
             text: text, seconds: duration, elapsed: Date().timeIntervalSince(start),
             source: temporary ? (meeting ? "Встреча" : "Диктовка") : url.lastPathComponent,
@@ -374,13 +465,13 @@ final class Model: ObservableObject {
             self.entries.insert(e, at: 0)
             self.save(self.entries, "history.json")
           }
-          self.hideHUD()
-          if let dest = destination {
-            if prefs.bool(forKey: "copyOnly") || !pasteText(text, dest) {
-              copyText(text)
-              self.notice("Текст скопирован · ⌘V")
-            }
+          if temporary && !meeting {
+            let delivery = (destination ?? .copyOnly).deliver(text)
+            if destination == nil || !delivery.delivered { self.draft = text }
+            if !delivery.delivered { self.page = 0 }
+            self.notice(delivery.notice)
           } else {
+            self.hideHUD()
             self.draft = text
           }
           if prefs.bool(forKey: "private") {

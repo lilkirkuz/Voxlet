@@ -71,7 +71,7 @@ struct MacRelease: Decodable {
 
 @MainActor final class UpdateCenter: ObservableObject {
   static let shared = UpdateCenter()
-  let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.4"
+  let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.6"
   @Published private(set) var available: MacRelease.Download?
   @Published private(set) var status = "Проверка через GitHub"
   @Published private(set) var working = false

@@ -6,7 +6,7 @@
   <p>
     <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-0.7-Windows-x64-Setup.exe"><img alt="Скачать для Windows x64" src="https://img.shields.io/badge/Windows_x64-0.7-7055cf?style=for-the-badge"></a>
     <a href="https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-Classic-0.5-Windows-x64-Setup.exe"><img alt="Скачать Classic для Windows x64" src="https://img.shields.io/badge/Windows_Classic-0.5-444653?style=for-the-badge"></a>
-    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg"><img alt="Скачать для Mac" src="https://img.shields.io/badge/macOS-1.2.4-087db8?style=for-the-badge"></a>
+    <a href="https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.6/Voxlet-1.2.6-arm64.dmg"><img alt="Скачать для Mac" src="https://img.shields.io/badge/macOS-1.2.6-087db8?style=for-the-badge"></a>
   </p>
   <p><a href="https://github.com/lilkirkuz/Voxlet/releases">Все версии</a> · <a href="docs/guide.md">Инструкция для Mac</a> · <a href="https://t.me/lilkirkuz">Telegram</a></p>
 </div>
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | **Windows 0.7** | Диктовка, запись звука ПК и микрофона вместе, пауза, импорт аудио и видео, воспроизведение по таймкодам | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-0.7-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-0.7-Windows-x64.zip) |
 | **Windows Classic 0.5** | Диктовка, запись встреч с микрофона, импорт WAV, экспорт текста с таймкодами. Работает без WebView2 | [**Установщик EXE**](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-Classic-0.5-Windows-x64-Setup.exe) · [Portable ZIP](https://github.com/lilkirkuz/Voxlet/releases/download/windows-v0.7/Voxlet-Classic-0.5-Windows-x64.zip) |
-| **macOS 1.2.4** | Диктовка и встречи на Mac с Apple Silicon и macOS 26 или новее | [DMG для Mac ↓](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg) |
+| **macOS 1.2.6** | Диктовка и встречи на Mac с Apple Silicon и macOS 26 или новее | [DMG для Mac ↓](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.6/Voxlet-1.2.6-arm64.dmg) |
 
 ## Windows
 
@@ -63,12 +63,14 @@
 
 ### Первый запуск
 
-1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg) и перетащи Voxlet в «Программы».
+1. На Mac с **Apple Silicon и macOS 26 или новее** открой [DMG](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.6/Voxlet-1.2.6-arm64.dmg) и перетащи Voxlet в «Программы».
 2. Запусти Voxlet и нажми <kbd>⌃ Control</kbd> + <kbd>⌥ Option</kbd> + <kbd>Пробел</kbd>. При первом запуске диктовки разреши доступ к микрофону.
-3. Произнеси фразу и повтори сочетание. Для вставки в другие приложения разреши Voxlet доступ в разделе «Универсальный доступ». Если поле не принимает текст, нажми <kbd>⌘ V</kbd>.
+3. Произнеси фразу и повтори сочетание. Для вставки в другие приложения разреши Voxlet доступ в разделе «Универсальный доступ». В настройках включи «Автоматически вставлять текст в активное поле». При выключенной автовставке, смене поля или неподтверждённой вставке текст попадёт в буфер. Если его нет в поле, нажми <kbd>⌘ V</kbd>.
 
 > [!IMPORTANT]
-> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.4/Voxlet-1.2.4-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
+> Сборка подписана локально без сертификата Developer ID и нотаризации Apple. macOS может заблокировать первый запуск. Проверь [контрольную сумму SHA-256](https://github.com/lilkirkuz/Voxlet/releases/download/v1.2.6/Voxlet-1.2.6-arm64.dmg.sha256) или собери проект из исходников. Версии для Intel нет.
+
+Закрой главное окно крестиком или нажми ⌘W: горячая клавиша останется активной. В меню значка звуковой волны выбери «Открыть Voxlet», чтобы вернуться, или «Выйти из Voxlet» для полного выхода.
 
 ### Обновления на Mac
 
@@ -131,6 +133,7 @@ Voxlet использует [TinyASR](https://huggingface.co/TelegramMessenger/T
 git clone https://github.com/lilkirkuz/Voxlet.git
 cd Voxlet
 ./build.sh
+bash Tests/dictation.sh
 bash Tests/mix.sh
 bash Tests/modifiers.sh
 bash Tests/updates.sh
